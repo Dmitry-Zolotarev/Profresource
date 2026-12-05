@@ -1,91 +1,134 @@
 {% extends 'main/MainMenu.html' %}
-{% block title %}ООО "Профресурс" - курсы{% endblock %}
+{% block title %}ООО "Профресурс" - Курсы{% endblock %}
+
 {% block content %}
-
-    <h3>Список курсов</h3>
-    <div>
-        <table class="table" id="course-table">
-            <thead>
-                <tr>
-                    <th>Выбор</th>
-                    <th>Название курса</th>
-                    <th>Тип</th>
-                    <th>Количество часов</th>
-                    <th>Удалить</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for курс in курсы %}
-                    <tr data-id="{{ курс.id }}">
-                        <td><input type="checkbox"></td>
-                        <td>{{ курс.Название }}</td>
-                        <td>{{ курс.Тип.Название }}</td>
-                        <td>{{ курс.Объём_часов }}</td>
-                        <td>
-                            <form action="{% url 'delete_course' курс.id %}">
-                                <button type="submit" class="delete-button" onclick="return confirm('Удалить эту запись?');">X</button>
-                            </form>
-                        </td>
-                    </tr>
-                 {% endfor %}
-            </tbody>
-        </table><br>
-        <div class="doc-panel">
-            <form id="import-form" action="{% url 'import_courses_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-                {% csrf_token %}
-                <input id="file-input" type="file" name="excel_file" accept=".xlsx" required onchange="document.getElementById('import-form').submit();">
-            </form>
-            <button type="submit" name="Курсы_XLSX_save">Сохранить таблицу в Excel</button>
-            <button type="button" name="Курсы_XLSX_load"
-                    onclick="document.getElementById('file-input').click();">Загрузить данные из таблицы Excel</button>
+<div class="dual-column-layout">
+    <!-- Левая колонка - таблица -->
+    <div class="col-table">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-book"></i> Список курсов</h5>
+                <input type="text" placeholder="Поиск..." id="Filter" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterTable()">
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="course-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="40"><input type="checkbox" id="select-all-courses"></th>
+                                <th>Название</th>
+                                <th>Тип</th>
+                                <th>Часы</th>
+                                <th width="50"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for курс in курсы %}
+                            <tr data-id="{{ курс.id }}">
+                                <td><input type="checkbox" class="select-row-course"></td>
+                                <td><strong>{{ курс.Название }}</strong></td>
+                                <td><span class="badge bg-info">{{ курс.Тип.Название }}</span></td>
+                                <td>{{ курс.Объём_часов }}</td>
+                                <td>
+                                    <form action="{% url 'delete_course' курс.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить этот курс?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">Курсы не найдены</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
+                <form id="import-form-courses" action="{% url 'import_courses_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
+                    {% csrf_token %}
+                    <input id="file-input-courses" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
+                </form>
+                <button type="button" class="btn btn-outline-success" onclick="exportCoursesToExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Excel
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input-courses').click();">
+                    <i class="bi bi-upload"></i> Импорт Excel
+                </button>
+            </div>
         </div>
-
-        <h3>Добавление нового курса</h3>
-        <form class="account-form" method="post" action="{% url 'course_list' %}">
-            {% csrf_token %}
-            <label>Название курса:</label><br>
-            <input type="text" name="Название" style="width: 400px;" required><br>
-
-            <label>Тип курса:</label><br>
-            <select name="Тип">
-                {% for тип in типы_курсов %}
-                    <option value="{{ тип.id }}">{{ тип.Название }}</option>
-                {% endfor %}
-            </select><br>
-            <label>Количество часов:</label><br>
-            <input type="text" id="result" name="Объём_часов" min="1" max="999"
-                   pattern="[0-9]{1,2,3}|999" title="Число от 1 до 999" required><br>
-            <br>
-            <button type="submit" name="submit_course">Добавить курс</button>
-        </form>
     </div>
-    <script>
-    function filterTable() {
-    const input = document.getElementById("Filter").value.toLowerCase();
-        document.querySelectorAll("#course-table tbody tr").forEach(row => {
-            const text = row.innerText.toLowerCase();
-            row.style.display = text.includes(input) ? "" : "none";
-        });
-    }
-    document.querySelector('button[name="Курсы_XLSX_save"]').addEventListener('click', function (e) {
-    e.preventDefault();
 
-    const selectedIds = [];
-    document.querySelectorAll('#course-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
-        if (checkbox.checked) {
-            const id = checkbox.closest('tr').dataset.id;
-            if (id) selectedIds.push(id);
-        }
+    <!-- Правая колонка - форма добавления -->
+    <div class="col-form">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Добавить курс</h5>
+            </div>
+            <div class="card-body">
+                <form class="account-form" method="post" action="{% url 'course_list' %}" style="max-width: 100%;">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="course-name" class="form-label">Название курса <span class="text-danger">*</span></label>
+                        <input type="text" name="Название" id="course-name" class="form-control" required placeholder="Название курса">
+                    </div>
+                    <div class="mb-3">
+                        <label for="course-type" class="form-label">Тип курса <span class="text-danger">*</span></label>
+                        <select name="Тип" id="course-type" class="form-select" required>
+                            <option value="">-- Выберите тип --</option>
+                            {% for тип in типы_курсов %}
+                            <option value="{{ тип.id }}">{{ тип.Название }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="course-hours" class="form-label">Количество часов <span class="text-danger">*</span></label>
+                        <input type="number" name="Объём_часов" id="course-hours" class="form-control" min="1" max="999" required placeholder="1-999">
+                    </div>
+                    <button type="submit" name="submit_course" class="btn btn-success w-100">
+                        <i class="bi bi-plus-circle"></i> Добавить курс
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const input = document.getElementById("Filter").value.toLowerCase();
+    document.querySelectorAll("#course-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
     });
-    //Если записи не выбраны галочками, будет добавлена вся таблица
+}
+
+document.getElementById('select-all-courses')?.addEventListener('change', function() {
+    document.querySelectorAll('.select-row-course').forEach(cb => {
+        cb.checked = this.checked;
+    });
+});
+
+function exportCoursesToExcel() {
+    const selectedIds = [];
+    document.querySelectorAll('.select-row-course:checked').forEach((checkbox) => {
+        const id = checkbox.closest('tr').dataset.id;
+        if (id) selectedIds.push(id);
+    });
     if (selectedIds.length === 0) {
-        document.querySelectorAll('#course-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
+        document.querySelectorAll('.select-row-course').forEach((checkbox) => {
             const id = checkbox.closest('tr').dataset.id;
             if (id) selectedIds.push(id);
         });
-        if(selectedIds.length === 0) {
-            alert("Нет данных для сохранения таблицу Excel!")
-            throw new Error()
+        if (selectedIds.length === 0) {
+            alert("Нет данных для сохранения!");
+            return;
         }
     }
     fetch("{% url 'export_courses_XLSX' %}", {
@@ -97,8 +140,7 @@
         body: JSON.stringify({ ids: selectedIds })
     })
     .then(res => {
-        if (!res.ok)  throw new Error('Ошибка при генерации таблицы Excel!');
-
+        if (!res.ok) throw new Error('Ошибка!');
         return res.blob();
     })
     .then(blob => {
@@ -112,6 +154,6 @@
         window.URL.revokeObjectURL(url);
     })
     .catch(err => alert(err));
-    });
-    </script>
+}
+</script>
 {% endblock %}

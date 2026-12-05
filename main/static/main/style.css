@@ -1,114 +1,204 @@
 body {
-    font-family: "Calibri Light";
-    text-align: center;
-    align-content: center;
-    background-color: #f9f9f9;
+    background-color: #e9e9ff;
 }
-.user-label {
-    text-align: right;
-}
-table {
-    margin-left: 3%;
-    width: 94%;
-    border-radius: 5px;
-    background-color: #f7f7f7;
-    border: 1px solid #666666;
-}
-th, td {
-    border: 1px solid #666666;
+/* Улучшенные таблицы */
+.table {
+    margin-bottom: 0;
+    font-size: 0.9rem;
 }
 
-.account-form {
-    background-color: #f7f7f7;
-    display: inline-block;
-    border: 1px solid #666666;
-    padding-left: 10px;
-    padding-bottom: 10px;
-    padding-right: 10px;
+.table thead th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
 }
-button, select {
-    text-align: center;
-    border: solid 1px;
-    border-color: #999999;
-    padding-left: 20px;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    padding-right: 20px;
-    margin: 0;
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
 }
-button, select:hover {
-    cursor: pointer;
+
+.table td {
+    vertical-align: middle;
 }
-.menu-button {
-    width: 400px;
-    border: solid;
-    border-width: 1px;
-    border-radius: 3px;
-    background-color: lightyellow;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    margin-top: 2px;
-    margin-bottom: 2px;
+
+/* Карточки */
+.card {
+    border: 1px solid #dee2e6;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    margin-bottom: 1rem;
+    overflow: visible;
 }
-.button-menu {
-    background-color: #f9f9f9;
-    border-radius: 3px;
-    display: inline-block;
-    border: solid;
-    border-width: 1px;
-    padding: 5px;
+
+/* Двухколоночный layout */
+.dual-column-layout {
+    display: flex;
+    gap: 1%;
+    align-items: flex-start;
 }
+
+.dual-column-layout .col-table {
+    flex: 0 0 70%;
+}
+
+.dual-column-layout .col-form {
+    flex: 0 0 28.5%;
+}
+
+.card-header {
+    font-weight: 600;
+}
+
+/* Кнопки */
+.btn {
+    font-weight: 500;
+}
+
+/* Поиск */
+#Filter {
+    max-width: 400px;
+}
+
+/* Autocomplete */
+.autocomplete-wrapper {
+    position: relative;
+}
+
+.autocomplete-select {
+    display: none;
+}
+
+/* Панель документов */
+.doc-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 1rem 0;
+}
+
+.doc-button {
+    min-width: 200px;
+}
+
+/* Удаление */
 .delete-button {
     background: none;
     border: none;
-    color: darkred;
+    color: #dc3545;
     cursor: pointer;
-    font-size: 12pt;
-    padding: 0;
+    font-size: 1rem;
+    padding: 0.25rem 0.5rem;
+    transition: color 0.2s;
 }
-input[type="text"] {
-    margin: 0;
-    width: 300px;
+
+.delete-button:hover {
+    color: #a71d2a;
 }
-input[type="email"] {
-    margin: 0;
-    width: 300px;
+
+/* Секции */
+.section-title {
+    border-bottom: 2px solid #0d6efd;
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
 }
-h2, h3, p {
-    margin: 10px;
+
+/* Badges для статусов */
+.badge-status {
+    font-size: 0.85rem;
+    padding: 0.35em 0.65em;
 }
-.tab {
-    overflow: hidden;
-    border-bottom: 1px solid #ccc;
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .dual-column-layout {
+        flex-direction: column;
+    }
+    
+    .dual-column-layout .col-table,
+    .dual-column-layout .col-form {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    .doc-panel {
+        flex-direction: column;
+    }
+    
+    .doc-button {
+        width: 100%;
+    }
+    
+    .account-form {
+        padding: 1rem;
+    }
 }
-.tab button {
-    background-color: inherit;
-    border: none;
-    outline: none;
+
+/* Пустые таблицы */
+.empty-table {
+    text-align: center;
+    padding: 2rem;
+    color: #6c757d;
+}
+
+/* Спиннер загрузки */
+.loading-spinner {
+    display: none;
+    text-align: center;
+    padding: 1rem;
+}
+
+.loading-spinner.active {
+    display: block;
+}
+
+/* Placeholder для полей с datalist */
+input[list]::placeholder {
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+/* Ширина форм адресов */
+.account-form {
+    max-width: 800px;
+}
+
+/* Формы удаления */
+.delete-form-inline {
+    display: inline;
+}
+
+/* Иконки в пустых таблицах */
+.empty-icon {
+    font-size: 2rem;
+}
+
+/* Кастомные dropdown */
+.custom-select-wrapper {
+    position: relative;
+}
+
+.custom-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 120px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-top: none;
+    z-index: 9999;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.dropdown-item {
+    padding: 8px 12px;
     cursor: pointer;
-    padding: 10px 20px;
-    transition: 0.3s;
+    font-size: 0.75rem;
 }
-.tab button.active {
-    background-color: #ccc;
-}
-.empty_table {
-    border: none;
-}
-.add-row {
-    align-self: center;
-    align-items: center;
-    gap: 10px;
-}
-label {
-    margin: 0;
-}
-.doc-panel {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-}
-.doc-button {
-    width: 256px;
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
 }

@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-g-qs4$yeb*gig1dpcst#j*5wwu4x306c+7--2z)1y&tinkzv=8
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '192.168.0.18']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '192.168.0.18', 'testserver', '0.0.0.0']
 
 
 # Application definition
@@ -105,13 +105,16 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru-RU'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Moscow'
 
 USE_I18N = True
 
 USE_TZ = True
+
+# Message storage for toast notifications
+MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 
 # Static files (CSS, JavaScript, Images)

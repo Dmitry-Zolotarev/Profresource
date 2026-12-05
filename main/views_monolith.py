@@ -1,18 +1,12 @@
-<<<<<<< HEAD
-=======
 from sqlite3 import IntegrityError
 
->>>>>>> 2889caa (07.07.2025)
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
-<<<<<<< HEAD
-=======
 from django.views.decorators.http import require_POST
->>>>>>> 2889caa (07.07.2025)
-from django.db.models import F, Q
+from django.db.models import F, Q, Prefetch
 import json, re
 import zipfile
 from io import BytesIO
@@ -33,13 +27,9 @@ from .models import (
     Слушатели, Пол, Группы, Курсы, Типы_курсов,
     Материалы_курсов, Типы_материалов,
     Организации, Человек_группа, Человек_организация,
-<<<<<<< HEAD
-    Статусы, Месяцы, Страны, Приказы, Протоколы
-=======
     Статусы, Месяцы, Страны, Приказы, Протоколы,
     Регионы, Районы, Населенные_пункты,
     Почтовые_индексы, Названия_улиц, Улицы, Адреса_слушателей, Адреса, Адреса_организаций
->>>>>>> 2889caa (07.07.2025)
 )
 def слушатели_view(request):
     if request.method == 'POST':
@@ -80,25 +70,10 @@ def слушатели_view(request):
 def группы_view(request):
     if request.method == 'POST':
         if 'submit_группа' in request.POST:
-<<<<<<< HEAD
-            if Группы.objects.filter(
-                    Курс_id=request.POST.get('Курс'),
-                    Дата_начала_курса=request.POST.get('Дата_начала_курса'),
-                    Дата_окончания_курса=request.POST.get('Дата_окончания_курса')
-            ).exists():
-                messages.warning(request, "Такой курс уже есть в базе данных!")
-            else:
-                Группы.objects.create(
-                    Курс_id=request.POST.get('Курс'),
-                    Дата_начала_курса=request.POST.get('Дата_начала_курса'),
-                    Дата_окончания_курса=request.POST.get('Дата_окончания_курса')
-                )
-=======
             if Группы.objects.filter(Курс_id=request.POST.get('Курс')).exists():
                 messages.warning(request, "Такой курс уже есть в базе данных!")
             else:
                 Группы.objects.create(Курс_id=request.POST.get('Курс'))
->>>>>>> 2889caa (07.07.2025)
                 return redirect('group_list')
         elif 'submit_привязка' in request.POST:
             if Человек_группа.objects.filter(
@@ -246,19 +221,11 @@ def delete_course(request, id):
     return redirect('course_list')
 
 def delete_country(request, id):
-<<<<<<< HEAD
-    country = get_object_or_404(Страны, id=id)
-    if Слушатели.objects.filter(Гражданство=country).exists():
-        messages.error(request, "Удаление отменено — есть зависимые записи!")
-    else:
-        country.delete()
-=======
     страна = get_object_or_404(Страны, id=id)
     if Слушатели.objects.filter(Гражданство=страна).exists() or Регионы.objects.filter(Страна=страна).exists():
         messages.error(request, "Удаление отменено — есть зависимые записи!")
     else:
         страна.delete()
->>>>>>> 2889caa (07.07.2025)
     return redirect('country_list')
 
 def delete_material(request, id):
@@ -1177,9 +1144,6 @@ def generate_certificates_zip(request):
         response = HttpResponse(zip_buffer.read(), content_type='application/zip')
         response['Content-Disposition'] = 'attachment; filename=Документы_по_удостоверениям.zip'
         return response
-<<<<<<< HEAD
-    return JsonResponse({"error": "Метод не поддерживается."}, status=405)
-=======
     return JsonResponse({"error": "Метод не поддерживается."}, status=405)
 
 def get_regions(request):
@@ -1189,16 +1153,24 @@ def get_regions(request):
 
 def get_districts(request):
     region_id = request.GET.get('region_id')
-    районы = Районы.objects.filter(Регион_id=region_id).order_by('Название')
+    if region_id:
+        районы = Районы.objects.filter(Регион_id=region_id).order_by('Название')
+    else:
+        районы = Районы.objects.all().order_by('Название')
     return JsonResponse(list(районы.values('id', 'Название')), safe=False)
 
 def get_places(request):
     region_id = request.GET.get('region_id')
     district_id = request.GET.get('district_id')
-    if district_id:
+    if district_id and district_id != 'null':
         places = Населенные_пункты.objects.filter(Район_id=district_id)
+    elif region_id:
+        places = Населенные_пункты.objects.filter(
+            Q(Регион_id=region_id) |
+            Q(Район__Регион_id=region_id)
+        )
     else:
-        places = Населенные_пункты.objects.filter(Регион_id=region_id)
+        places = Населенные_пункты.objects.all()
     places = places.order_by('Название')
     return JsonResponse(list(places.values('id', 'Название')), safe=False)
 
@@ -1284,4 +1256,3 @@ def delete_listener_address(request, id):
 def delete_organisation_address(request, id):
     get_object_or_404(Адреса_организаций, id=id).delete()
     return redirect('organisation_addresses')
->>>>>>> 2889caa (07.07.2025)

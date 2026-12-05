@@ -1,45 +1,71 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from . import views
+from main.views import listeners, groups_courses, organisations, fias_search
+from main import views
+from main.views_monolith import (
+    import_groups_XLSX, import_courses_XLSX, 
+    материалы_view, страны_view, 
+    delete_material, delete_country,
+    training_record, order, generate_certificates_zip,
+    get_regions, get_districts, get_places, get_postcodes, get_streets
+)
+
 urlpatterns = [
-    path('', views.слушатели_view, name='student_list'),
-    path('organisations/', views.организации_view, name='organisation_list'),
-    path('groups/', views.группы_view, name='group_list'),
-    path('courses/', views.курсы_view, name='course_list'),
-    path('materials/', views.материалы_view, name='material_list'),
-    path('countries/', views.страны_view, name='country_list'),
-    path('delete_country/<int:id>/', views.delete_country, name='delete_country'),
-    path('delete_listener/<int:id>/', views.delete_listener, name='delete_listener'),
-    path('delete_group/<int:id>/', views.delete_group, name='delete_group'),
-    path('delete_group_linking/<int:id>/', views.delete_group_linking, name='delete_group_linking'),
-    path('delete_course/<int:id>/', views.delete_course, name='delete_course'),
-    path('delete_material/<int:id>/', views.delete_material, name='delete_material'),
-    path('delete_organisation/<int:id>/', views.delete_organisation, name='delete_organisation'),
-    path('delete_org_linking/<int:id>/', views.delete_org_linking, name='delete_org_linking'),
-    path('export_listeners_XLSX/', views.export_listeners_XLSX, name='export_listeners_XLSX'),
-    path('export_groups_XLSX/', views.export_groups_XLSX, name='export_groups_XLSX'),
-    path('export_courses_XLSX/', views.export_courses_XLSX, name='export_courses_XLSX'),
-    path('export_organisations_XLSX/', views.export_organisations_XLSX, name='export_organisations_XLSX'),
-    path('import_listeners_XLSX/', views.import_listeners_XLSX, name='import_listeners_XLSX'),
-    path('import_groups_XLSX/', views.import_groups_XLSX, name='import_groups_XLSX'),
-    path('import_courses_XLSX/', views.import_courses_XLSX, name='import_courses_XLSX'),
-    path('import_organisations_XLSX/', views.import_organisations_XLSX, name='import_organisations_XLSX'),
-    path('training_record/', views.training_record, name='training_record'),
-    path('order/', views.order, name='order'),
-
-    path('generate_certificates_zip/', views.generate_certificates_zip, name='generate_certificates_zip'),
-<<<<<<< HEAD
-=======
-
-    path('ajax/regions/',  views.get_regions, name='get_regions'),
-    path('ajax/districts/',  views.get_districts, name='get_districts'),
-    path('ajax/places/',  views.get_places, name='get_places'),
-    path('ajax/postcodes/',  views.get_postcodes, name='get_postcodes'),
-    path('ajax/streets/',  views.get_streets, name='get_streets'),
-    path('listener_addresses/',  views.адреса_слушателей_view, name='listener_addresses'),
-    path('organisation_addresses/',  views.адреса_организаций_view, name='organisation_addresses'),
-    path('delete_listener_address/<int:id>/', views.delete_listener_address, name = 'delete_listener_address'),
-    path('delete_organisation_address/<int:id>/', views.delete_organisation_address, name = 'delete_organisation_address')
->>>>>>> 2889caa (07.07.2025)
+    # Слушатели
+    path('', listeners.слушатели_view, name='student_list'),
+    path('delete_listener/<int:id>/', listeners.delete_listener, name='delete_listener'),
+    path('export_listeners_XLSX/', listeners.export_listeners_XLSX, name='export_listeners_XLSX'),
+    path('import_listeners_XLSX/', listeners.import_listeners_XLSX, name='import_listeners_XLSX'),
+    path('search_listeners_ajax/', listeners.search_listeners_ajax, name='search_listeners_ajax'),
+    
+    # Организации
+    path('organisations/', organisations.организации_view, name='organisation_list'),
+    path('organisations/delete/<int:id>/', organisations.delete_organisation, name='delete_organisation'),
+    path('organisations/linking/delete/<int:id>/', organisations.delete_org_linking, name='delete_org_linking'),
+    path('organisations/export_XLSX/', organisations.export_organisations_XLSX, name='export_organisations_XLSX'),
+    path('organisations/import_XLSX/', organisations.import_organisations_XLSX, name='import_organisations_XLSX'),
+    
+    # Группы и курсы
+    path('groups/', groups_courses.группы_view, name='group_list'),
+    path('groups/delete/<int:id>/', groups_courses.delete_group, name='delete_group'),
+    path('groups/linking/delete/<int:id>/', groups_courses.delete_group_linking, name='delete_group_linking'),
+    path('groups/export_XLSX/', groups_courses.export_groups_XLSX, name='export_groups_XLSX'),
+    path('groups/import_XLSX/', import_groups_XLSX, name='import_groups_XLSX'),
+    
+    path('courses/', groups_courses.курсы_view, name='course_list'),
+    path('courses/delete/<int:id>/', groups_courses.delete_course, name='delete_course'),
+    path('courses/export_XLSX/', groups_courses.export_courses_XLSX, name='export_courses_XLSX'),
+    path('courses/import_XLSX/', import_courses_XLSX, name='import_courses_XLSX'),
+    
+    # Материалы (старые views)
+    path('materials/', материалы_view, name='material_list'),
+    path('materials/delete/<int:id>/', delete_material, name='delete_material'),
+    
+    # Страны (старые views)
+    path('countries/', страны_view, name='country_list'),
+    path('countries/delete/<int:id>/', delete_country, name='delete_country'),
+    
+    # Документы
+    path('training_record/', training_record, name='training_record'),
+    path('order/', order, name='order'),
+    path('generate_certificates_zip/', generate_certificates_zip, name='generate_certificates_zip'),
+    
+    # Адреса
+    path('ajax/regions/', get_regions, name='get_regions'),
+    path('ajax/districts/', get_districts, name='get_districts'),
+    path('ajax/places/', get_places, name='get_places'),
+    path('ajax/postcodes/', get_postcodes, name='get_postcodes'),
+    path('ajax/streets/', get_streets, name='get_streets'),
+    
+    # ФИАС поиск адресов
+    path('ajax/fias/search/', fias_search.search_fias_addresses, name='fias_search'),
+    path('ajax/fias/hierarchy/', fias_search.get_fias_hierarchy, name='fias_hierarchy'),
+    path('listener_addresses/', listeners.адреса_слушателей_view, name='listener_addresses'),
+    path('organisation_addresses/', organisations.адреса_организаций_view, name='organisation_addresses'),
+    path('listener_addresses/delete/<int:id>/', listeners.delete_listener_address, name='delete_listener_address'),
+    path('organisation_addresses/delete/<int:id>/', organisations.delete_organisation_address, name='delete_organisation_address'),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static('/diplomas/', document_root='diplomas')

@@ -1,143 +1,239 @@
 {% extends 'main/MainMenu.html' %}
-{% block title %}ООО "Профресурс" - группы{% endblock %}
+{% block title %}ООО "Профресурс" - Группы{% endblock %}
+
 {% block content %}
-<h3>Список групп</h3>
-<div>
-    <table class="table" id="group-table">
-        <thead>
-            <tr>
-                <th>Выбор</th>
-                <th>Номер группы</th>
-                <th>Курс</th>
-                <th>Удалить</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for группа in группы %}
-            <tr data-id="{{ группа.id }}">
-                <td><input type="checkbox"></td>
-                <td>{{ группа.id }}</td>
-                <td>{{ группа.Курс.Название }} ({{ группа.Курс.Тип.Название }})</td>
-                <td>
-                    <form action="{% url 'delete_group' группа.id %}">
-                        <button type="submit" class="delete-button" onclick="return confirm('Удалить эту запись?');">X</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table><br>
-    <div class="doc-panel" data-csrf-token="{{ csrf_token }}">
-        <form id="import-form" action="{% url 'import_groups_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-            {% csrf_token %}
-            <input class="doc-button" id="file-input" type="file" name="excel_file" accept=".xlsx" required onchange="document.getElementById('import-form').submit();">
-        </form>
-        <button class="doc-button" name="Группы_XLSX_save">Сохранить данные в таблицу Excel</button>
-        <button type="button" name="Группы_XLSX_load"
-                onclick="document.getElementById('file-input').click();">Загрузить данные из таблицы Excel</button>
-    </div><br>
-    <div class="doc-panel">
-        <button class="doc-button" name="Ведомость_обучения">Составить ведомость обучения</button>
-        <button class="doc-button" name="Приказ_зачисл">Составить приказ о зачислении</button>
-        <button class="doc-button" name="Приказ_отчисл">Составить приказ о отчислении</button>
+<div class="dual-column-layout">
+    <!-- Левая колонка - таблица групп -->
+    <div class="col-table">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-collection"></i> Список групп</h5>
+                <input type="text" placeholder="Поиск..." id="Filter" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterGroupsTable()">
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="group-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="40"><input type="checkbox" id="select-all-groups"></th>
+                                <th>№ группы</th>
+                                <th>Курс</th>
+                                <th>Тип</th>
+                                <th>Дата начала</th>
+                                <th>Дата окончания</th>
+                                <th width="50"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for группа in группы %}
+                            <tr data-id="{{ группа.id }}">
+                                <td><input type="checkbox" class="select-row-group"></td>
+                                <td><strong>№{{ группа.id }}</strong></td>
+                                <td>{{ группа.Курс.Название }}</td>
+                                <td><span class="badge bg-info">{{ группа.Курс.Тип.Название }}</span></td>
+                                <td>{{ группа.Дата_начала|date:"d.m.Y"|default:"-" }}</td>
+                                <td>{{ группа.Дата_окончания|date:"d.m.Y"|default:"-" }}</td>
+                                <td>
+                                    <form action="{% url 'delete_group' группа.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить эту группу?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">Группы не найдены</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
+                <form id="import-form-groups" action="{% url 'import_groups_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
+                    {% csrf_token %}
+                    <input id="file-input-groups" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
+                </form>
+                <button type="button" class="btn btn-outline-success" onclick="exportGroupsToExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Excel
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input-groups').click();">
+                    <i class="bi bi-upload"></i> Импорт Excel
+                </button>
+                <div class="vr"></div>
+                <button type="button" class="btn btn-outline-info" onclick="generateTrainingRecord()">
+                    <i class="bi bi-file-earmark-text"></i> Ведомость
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="generateOrder(1)">
+                    <i class="bi bi-check-circle"></i> Приказ о зачислении
+                </button>
+                <button type="button" class="btn btn-outline-warning" onclick="generateOrder(2)">
+                    <i class="bi bi-x-circle"></i> Приказ об отчислении
+                </button>
+            </div>
+        </div>
     </div>
-    <!-- Форма добавления новой группы -->
-    <h3>Добавление новой группы</h3>
-    <form class="account-form" method="post" action="{% url 'group_list' %}">
-        {% csrf_token %}
-        <label>Курс:</label><br>
-        <select name="Курс" required>
-            {% for курс in курсы %}
-            <option value="{{ курс.id }}">{{ курс.Название }} - {{ курс.Тип.Название }}</option>
-            {% endfor %}
-        </select><br><br>
-        <button type="submit" name="submit_группа">Добавить группу</button>
-    </form>
+
+    <!-- Правая колонка - форма добавления группы -->
+    <div class="col-form">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Добавить группу</h5>
+            </div>
+            <div class="card-body">
+                <form class="account-form" method="post" action="{% url 'group_list' %}" style="max-width: 100%;">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="group-course" class="form-label">Курс <span class="text-danger">*</span></label>
+                        <select name="Курс" id="group-course" class="form-select" required>
+                            <option value="">-- Выберите курс --</option>
+                            {% for курс in курсы %}
+                            <option value="{{ курс.id }}">{{ курс.Название }} ({{ курс.Тип.Название }}, {{ курс.Объём_часов }} ч.)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="group-date-start" class="form-label">Дата начала</label>
+                        <input type="date" name="Дата_начала" id="group-date-start" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="group-date-end" class="form-label">Дата окончания</label>
+                        <input type="date" name="Дата_окончания" id="group-date-end" class="form-control">
+                    </div>
+                    <button type="submit" name="submit_группа" class="btn btn-success w-100">
+                        <i class="bi bi-plus-circle"></i> Добавить группу
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 
-<h3>Привязка слушателей к группам</h3>
-<div>
-    <table class="table" id="group-linking-table">
-        <thead>
-            <tr>
-                <th>Слушатель</th>
-                <th>Группа</th>
-                <th>Статус</th>
-                <th>Удалить</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for чел_группа in Человек_группа %}
-            <tr data-id="{{ чел_группа.id }}">
-                <td>
-                    {{ чел_группа.Слушатель.Фамилия }} {{ чел_группа.Слушатель.Имя }} {{ чел_группа.Слушатель.Отчество|default_if_none:"" }}
-                    (ИНН: {{ чел_группа.Слушатель.ИНН }})
-                </td>
-                <td>№{{ чел_группа.Группа.id }} ({{ чел_группа.Группа.Курс.Название }} - {{ чел_группа.Группа.Курс.Тип.Название }})</td>
-                <td>{{ чел_группа.Статус.Название }}</td>
-                <td>
-                    <form action="{% url 'delete_group_linking' чел_группа.id %}" method="post">
-                        {% csrf_token %}
-                        <button type="submit" class="delete-button" onclick="return confirm('Удалить привязку?');">X</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    <h3>Добавить привязку</h3>
-    <form class="account-form" method="post" action="{% url 'group_list' %}">
-        {% csrf_token %}
-        <label>Слушатель:</label><br>
-        <select name="Слушатель" required>
-            {% for слушатель in слушатели %}
-            <option value="{{ слушатель.id }}">{{ слушатель.Фамилия }} {{ слушатель.Имя }} {{ слушатель.Отчество|default_if_none:"" }} (ИНН: {{ слушатель.ИНН }})</option>
-            {% endfor %}
-        </select><br>
-        <label>Номер группы:</label><br>
-        <select name="Группа" required>
-            {% for группа in группы %}
-            <option value="{{ группа.id }}">№{{ группа.id }} ({{ группа.Курс.Название }} - {{ группа.Курс.Тип.Название }})</option>
-            {% endfor %}
-        </select><br><br>
-        <button type="submit" name="submit_привязка">Привязать</button>
-    </form>
+<!-- Секция: Привязка слушателей -->
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center bg-info text-white">
+        <h5 class="mb-0"><i class="bi bi-link-45deg"></i> Привязка слушателей к группам</h5>
+        <input type="text" placeholder="Поиск..." id="FilterLinking" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterLinkingTable()">
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped" id="group-linking-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>Слушатель</th>
+                        <th>ИНН</th>
+                        <th>Группа</th>
+                        <th>Курс</th>
+                        <th>Статус</th>
+                        <th width="50"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for чел_группа in Человек_группа %}
+                    <tr>
+                        <td>{{ чел_группа.Слушатель.Фамилия }} {{ чел_группа.Слушатель.Имя }} {{ чел_группа.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                        <td>{{ чел_группа.Слушатель.ИНН|default:"-" }}</td>
+                        <td>№{{ чел_группа.Группа.id }}</td>
+                        <td>{{ чел_группа.Группа.Курс.Название }}</td>
+                        <td><span class="badge badge-status {% if чел_группа.Статус_id == 1 %}bg-success{% else %}bg-secondary{% endif %}">{{ чел_группа.Статус.Название }}</span></td>
+                        <td>
+                            <form action="{% url 'delete_group_linking' чел_группа.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить привязку?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2">Привязки не найдены</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <h6 class="mb-3"><i class="bi bi-plus-link"></i> Добавить привязку</h6>
+        <form class="account-form" method="post" action="{% url 'group_list' %}" style="max-width: 100%;">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-5 mb-3">
+                    <label for="linking-listener" class="form-label">Слушатель</label>
+                    <input type="text" class="form-control autocomplete-input" id="linking-listener-search" placeholder="Начните вводить ФИО или ИНН..." data-autocomplete-url="{% url 'search_listeners_ajax' %}" data-min-chars="2">
+                    <select name="Слушатель" id="linking-listener" class="form-select autocomplete-select" required>
+                        <option value="">-- Выберите --</option>
+                        {% for слушатель in слушатели %}
+                        <option value="{{ слушатель.id }}">{{ слушатель.Фамилия }} {{ слушатель.Имя }} {{ слушатель.Отчество|default_if_none:""|slice:"1" }}. (ИНН: {{ слушатель.ИНН|default:"-" }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label for="linking-group" class="form-label">Группа</label>
+                    <select name="Группа" id="linking-group" class="form-select" required>
+                        <option value="">-- Выберите --</option>
+                        {% for группа in группы %}
+                        <option value="{{ группа.id }}">№{{ группа.id }} ({{ группа.Курс.Название }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3 d-flex align-items-end">
+                    <button type="submit" name="submit_привязка" class="btn btn-info w-100">
+                        <i class="bi bi-link"></i> Привязать
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
-function filterTable() {
+function filterGroupsTable() {
     const input = document.getElementById("Filter").value.toLowerCase();
-        // Таблица организаций
-        document.querySelectorAll("#group-table tbody tr").forEach(row => {
-            const text = row.innerText.toLowerCase();
-            row.style.display = text.includes(input) ? "" : "none";
-        });
-        // Таблица привязок
-        document.querySelectorAll("#group-linking-table tbody tr").forEach(row => {
-            const orgCell = row.querySelector("td:nth-child(2)"); // 2-я колонка — организация
-            const text = orgCell?.innerText.toLowerCase() || "";
-            row.style.display = text.includes(input) ? "" : "none";
-        });
-    }
-
-    document.querySelector('button[name="Группы_XLSX_save"]').addEventListener('click', function (e) {
-    e.preventDefault();
-    const selectedIds = [];
-    document.querySelectorAll('#group-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
-        if (checkbox.checked) {
-            const id = checkbox.closest('tr').dataset.id;
-            if (id) selectedIds.push(id);
-        }
+    document.querySelectorAll("#group-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
     });
-    //Если записи не выбраны галочками, будет добавлена вся таблица
+}
+
+function filterLinkingTable() {
+    const input = document.getElementById("FilterLinking").value.toLowerCase();
+    document.querySelectorAll("#group-linking-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
+    });
+}
+
+// Выбрать все группы
+document.getElementById('select-all-groups')?.addEventListener('change', function() {
+    document.querySelectorAll('.select-row-group').forEach(cb => {
+        cb.checked = this.checked;
+    });
+});
+
+function exportGroupsToExcel() {
+    const selectedIds = [];
+    document.querySelectorAll('.select-row-group:checked').forEach((checkbox) => {
+        const id = checkbox.closest('tr').dataset.id;
+        if (id) selectedIds.push(id);
+    });
     if (selectedIds.length === 0) {
-        document.querySelectorAll('#group-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
+        document.querySelectorAll('.select-row-group').forEach((checkbox) => {
             const id = checkbox.closest('tr').dataset.id;
             if (id) selectedIds.push(id);
         });
-        if(selectedIds.length === 0) {
-            alert("Нет данных для сохранения в таблицу Excel!")
-            throw new Error()
+        if (selectedIds.length === 0) {
+            alert("Нет данных для сохранения!");
+            return;
         }
     }
     fetch("{% url 'export_groups_XLSX' %}", {
@@ -149,7 +245,7 @@ function filterTable() {
         body: JSON.stringify({ ids: selectedIds })
     })
     .then(res => {
-        if (!res.ok) throw new Error('Ошибка при генерации таблицы Excel!');
+        if (!res.ok) throw new Error('Ошибка!');
         return res.blob();
     })
     .then(blob => {
@@ -163,26 +259,22 @@ function filterTable() {
         window.URL.revokeObjectURL(url);
     })
     .catch(err => alert(err));
-    });
-document.querySelector('button[name="Ведомость_обучения"]').addEventListener('click', function (e) {
-    e.preventDefault();
+}
 
+function generateTrainingRecord() {
     const selectedIds = [];
-    document.querySelectorAll('#group-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
-        if (checkbox.checked) {
-            const id = checkbox.closest('tr').dataset.id;
-            if (id) selectedIds.push(id);
-        }
+    document.querySelectorAll('.select-row-group:checked').forEach((checkbox) => {
+        const id = checkbox.closest('tr').dataset.id;
+        if (id) selectedIds.push(id);
     });
-    //Если записи не выбраны галочками, будет добавлена вся таблица
     if (selectedIds.length === 0) {
-        document.querySelectorAll('#group-table tbody input[type="checkbox"]').forEach((checkbox, index) => {
+        document.querySelectorAll('.select-row-group').forEach((checkbox) => {
             const id = checkbox.closest('tr').dataset.id;
             if (id) selectedIds.push(id);
         });
-        if(selectedIds.length === 0) {
-            alert("Нет данных для сохранения в документ!")
-            throw new Error()
+        if (selectedIds.length === 0) {
+            alert("Нет данных для генерации!");
+            return;
         }
     }
     fetch("{% url 'training_record' %}", {
@@ -194,7 +286,7 @@ document.querySelector('button[name="Ведомость_обучения"]').add
         body: JSON.stringify({ ids: selectedIds })
     })
     .then(res => {
-        if (!res.ok) throw new Error('Ошибка при генерации документа!');
+        if (!res.ok) throw new Error('Ошибка при генерации!');
         return res.blob();
     })
     .then(blob => {
@@ -208,59 +300,44 @@ document.querySelector('button[name="Ведомость_обучения"]').add
         window.URL.revokeObjectURL(url);
     })
     .catch(err => alert(err));
-    });
-function sendOrderRequest(url, type, filename) {
-    const selectedIds = [];
-    document.querySelectorAll('#group-table tbody input[type="checkbox"]').forEach(checkbox => {
-        if (checkbox.checked) {
-            const id = checkbox.closest('tr').dataset.id;
-            if (id) selectedIds.push(id);
-        }
-    });
+}
 
+function generateOrder(type) {
+    const selectedIds = [];
+    document.querySelectorAll('.select-row-group:checked').forEach((checkbox) => {
+        const id = checkbox.closest('tr').dataset.id;
+        if (id) selectedIds.push(id);
+    });
     if (selectedIds.length !== 1) {
         alert("Выберите одну группу.");
         return;
     }
-
-    const csrfToken = document.querySelector('.doc-panel').dataset.csrfToken;
-
-    fetch(url, {
+    fetch("{% url 'order' %}", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "X-CSRFToken": csrfToken
+            "X-CSRFToken": "{{ csrf_token }}"
         },
         body: JSON.stringify({ ids: selectedIds, type: type })
     })
     .then(async res => {
-
         const contentType = res.headers.get("content-type");
-
         if (contentType && contentType.includes("application/json")) {
             const data = await res.json();
-            alert(data.message || "Неизвестная ошибка при создании приказа.");
+            alert(data.message || "Ошибка при создании приказа.");
             return;
         }
-
         const blob = await res.blob();
-        const downloadUrl = URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = downloadUrl;
-        a.download = filename;
+        a.href = url;
+        a.download = type === 1 ? "Приказ_о_зачислении.docx" : "Приказ_об_отчислении.docx";
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(downloadUrl);
+        window.URL.revokeObjectURL(url);
     })
+    .catch(err => alert(err));
 }
-document.querySelector('button[name="Приказ_зачисл"]').addEventListener('click', function (e) {
-    e.preventDefault();
-    sendOrderRequest("{% url 'order' %}", 1, "Приказ_о_зачислении.docx");
-});
-document.querySelector('button[name="Приказ_отчисл"]').addEventListener('click', function (e) {
-    e.preventDefault();
-    sendOrderRequest("{% url 'order' %}", 2, "Приказ_об_отчислении.docx");
-});
 </script>
 {% endblock %}

@@ -1,147 +1,243 @@
 {% extends 'main/MainMenu.html' %}
 {% block title %}ООО "Профресурс" - Слушатели{% endblock %}
 
+{% block extra_css %}
+<style>
+    .education-list {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        padding: 0.5rem;
+    }
+    .education-item {
+        padding: 0.5rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.85rem;
+    }
+    .education-item:last-child {
+        border-bottom: none;
+    }
+    .address-display {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<h3>Список слушателей</h3>
-<div>
-    <table class="table" id="listener-table">
-        <thead>
-            <tr>
-                <th>Выбор</th>
-                <th>Фамилия</th>
-                <th>Имя</th>
-                <th>Отчество</th>
-                <th>Дата рождения</th>
-                <th>Пол</th>
-                <th>Гражданство</th>
-                <th>Серия</th>
-                <th>Номер паспорта</th>
-                <th>ИНН</th>
-                <th>Номер СНИЛС</th>
-                <th>Телефон</th>
-                <th>Email</th>
-                <th>Удалить</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for слушатель in слушатели %}
-                <tr data-id="{{ слушатель.id }}">
-                    <td><input type="checkbox"></td>
-                    <td>{{ слушатель.Фамилия }}</td>
-                    <td>{{ слушатель.Имя }}</td>
-                    <td>{{ слушатель.Отчество|default_if_none:"" }}</td>
-                    <td>{{ слушатель.Дата_рождения|date:"d.m.Y" }}</td>
-                    <td>{{ слушатель.Пол.Название }}</td>
-                    <td>{{ слушатель.Гражданство.Краткое_название }}</td>
-                    <td>{{ слушатель.Серия_паспорта }}</td>
-                    <td>{{ слушатель.Номер_паспорта }}</td>
-                    <td>{{ слушатель.ИНН }}</td>
-                    <td>{{ слушатель.Номер_СНИЛС }}</td>
-                    <td>
-                        {% if слушатель.Телефон %}
-                            +{{ слушатель.Гражданство.Телефонный_код }}{{ слушатель.Телефон }}
-                        {% endif %}
-                    </td>
-                    <td>{{ слушатель.Email }}</td>
-                    <td>
-                        <form action="{% url 'delete_listener' слушатель.id %}">
-                            <button title="Удалить запись" type="submit" class="delete-button"
-                               onclick="return confirm('Удалить эту запись?');">X</button>
-                        </form>
-                    </td>
-                </tr>
-             {% endfor %}
-        </tbody>
-    </table><br>
-    <div class="doc-panel">
-        <form id="import-form" action="{% url 'import_listeners_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-            {% csrf_token %}
-            <input id="file-input" type="file" name="excel_file" accept=".xlsx" required onchange="document.getElementById('import-form').submit();">
-        </form>
-        <button type="submit" name="Слушатели_XLSX_save">Сохранить таблицу в Excel</button>
-        <button type="button" name="Слушатели_XLSX_load"
-                onclick="document.getElementById('file-input').click();">Загрузить данные из таблицы Excel</button>
+<div class="dual-column-layout">
+    <!-- Левая колонка - таблица -->
+    <div class="col-table">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Список слушателей</h5>
+                <input type="text" placeholder="Поиск записей..." id="Filter" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterTable()">
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="listener-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th><input type="checkbox" id="select-all"></th>
+                                <th>Фамилия</th>
+                                <th>Имя</th>
+                                <th>Отчество</th>
+                                <th>Дата рождения</th>
+                                <th>Пол</th>
+                                <th>Паспорт</th>
+                                <th>ИНН</th>
+                                <th>СНИЛС</th>
+                                <th>Телефон</th>
+                                <th>Email</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for слушатель in слушатели %}
+                            <tr data-id="{{ слушатель.id }}">
+                                <td><input type="checkbox" class="select-row"></td>
+                                <td>{{ слушатель.Фамилия }}</td>
+                                <td>{{ слушатель.Имя }}</td>
+                                <td>{{ слушатель.Отчество|default_if_none:"" }}</td>
+                                <td>{{ слушатель.Дата_рождения|date:"d.m.Y" }}</td>
+                                <td>{{ слушатель.Пол.Название|default:"-" }}</td>
+                                <td>{{ слушатель.Серия_паспорта|default:""|slice:":4" }} {{ слушатель.Номер_паспорта|default:""|slice:":6" }}</td>
+                                <td>{{ слушатель.ИНН|default:"-" }}</td>
+                                <td>{{ слушатель.Номер_СНИЛС|default:"-" }}</td>
+                                <td>
+                                    {% if слушатель.Телефон %}
+                                        8{{ слушатель.Телефон }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ слушатель.Email|default:"-" }}</td>
+                                <td>
+                                    <form action="{% url 'delete_listener' слушатель.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить эту запись?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="13" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">Слушатели не найдены</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
+                <form id="import-form" action="{% url 'import_listeners_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
+                    {% csrf_token %}
+                    <input id="file-input" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
+                </form>
+                <button type="button" class="btn btn-outline-success" onclick="exportToExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Сохранить в Excel
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input').click();">
+                    <i class="bi bi-upload"></i> Загрузить из Excel
+                </button>
+            </div>
+        </div>
     </div>
-    <h3>Добавление нового слушателя</h3>
-    <form class="account-form" method="post" action="{% url 'student_list' %}">
-        {% csrf_token %}
 
-        <label>Фамилия:</label><br>
-        <input type="text" name="Фамилия" required><br>
+    <!-- Правая колонка - форма добавления -->
+    <div class="col-form">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Добавить слушателя</h5>
+            </div>
+            <div class="card-body">
+                <form class="account-form" method="post" action="{% url 'student_list' %}" style="max-width: 100%;">
+                    {% csrf_token %}
 
-        <label>Имя:</label><br>
-        <input type="text" name="Имя" required><br>
+                    <div class="mb-3">
+                        <label for="id_Фамилия" class="form-label">Фамилия <span class="text-danger">*</span></label>
+                        <input type="text" name="Фамилия" id="id_Фамилия" class="form-control" required placeholder="Введите фамилию">
+                    </div>
 
-        <label>Отчество:</label><br>
-        <input type="text" name="Отчество"><br>
+                    <div class="mb-3">
+                        <label for="id_Имя" class="form-label">Имя <span class="text-danger">*</span></label>
+                        <input type="text" name="Имя" id="id_Имя" class="form-control" required placeholder="Введите имя">
+                    </div>
 
-        <label>Дата рождения:</label><br>
-        <input type="date" name="Дата_рождения" required><br>
+                    <div class="mb-3">
+                        <label for="id_Отчество" class="form-label">Отчество</label>
+                        <input type="text" name="Отчество" id="id_Отчество" class="form-control" placeholder="Введите отчество">
+                    </div>
 
-        <label>Пол:</label><br>
-        <select name="Пол">
-            {% for пол in полы %}
-                <option value="{{ пол.id }}">{{ пол.Название }}</option>
-            {% endfor %}
-        </select><br>
+                    <div class="mb-3">
+                        <label for="id_Дата_рождения" class="form-label">Дата рождения <span class="text-danger">*</span></label>
+                        <input type="date" name="Дата_рождения" id="id_Дата_рождения" class="form-control" required>
+                    </div>
 
-        <label>Гражданство:</label><br>
-        <select name="Гражданство" required>
-            {% for страна in страны %}
-                <option value="{{ страна.id }}">{{ страна.Название }}</option>
-            {% endfor %}
-        </select><br>
+                    <div class="mb-3">
+                        <label for="id_Пол" class="form-label">Пол</label>
+                        <select name="Пол" id="id_Пол" class="form-select">
+                            <option value="">-- Выберите --</option>
+                            {% for пол in полы %}
+                            <option value="{{ пол.id }}">{{ пол.Название }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-        <label>Серия паспорта:</label><br>
-        <input type="text" name="Серия_паспорта" ><br>
+                    <div class="mb-3">
+                        <label for="id_Гражданство" class="form-label">Гражданство <span class="text-danger">*</span></label>
+                        <select name="Гражданство" id="id_Гражданство" class="form-select" required>
+                            <option value="">-- Выберите --</option>
+                            {% for страна in страны %}
+                            <option value="{{ страна.id }}">{{ страна.Название }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-        <label>Номер паспорта:</label><br>
-        <input type="text" name="Номер_паспорта" required><br>
+                    <hr>
 
-        <label>ИНН:</label><br>
-        <input type="text" name="ИНН" pattern="\d{12}" title="ИНН должен состоять из 12 цифр" required><br>
+                    <div class="mb-3">
+                        <label for="id_Серия_паспорта" class="form-label">Серия паспорта</label>
+                        <input type="text" name="Серия_паспорта" id="id_Серия_паспорта" class="form-control" placeholder="1234" pattern="\d{4}" maxlength="4" title="4 цифры">
+                    </div>
 
-        <label>СНИЛС:</label><br>
-        <input type="text" name="Номер_СНИЛС" pattern="\d{3}-\d{3}-\d{3} \d{2}" title="Формат: XXX-XXX-XXX XX"><br>
+                    <div class="mb-3">
+                        <label for="id_Номер_паспорта" class="form-label">Номер паспорта <span class="text-danger">*</span></label>
+                        <input type="text" name="Номер_паспорта" id="id_Номер_паспорта" class="form-control" required placeholder="123456" pattern="\d{6}" maxlength="6" title="6 цифр">
+                    </div>
 
-        <label>Телефон (без кода страны):</label><br>
-        <input type="text" name="Телефон" pattern="\d{10}" title="Телефон должен состоять из 10 цифр"><br>
+                    <hr>
 
-        <label>Email:</label><br>
-        <input type="email" name="Email" pattern="[^@]+@[^@]+\.[^@]+" title="Формат: email@example.com" ><br><br>
+                    <div class="mb-3">
+                        <label for="id_ИНН" class="form-label">ИНН <span class="text-danger">*</span></label>
+                        <input type="text" name="ИНН" id="id_ИНН" class="form-control" pattern="\d{12}" title="ИНН должен состоять из 12 цифр" maxlength="12" required placeholder="123456789012">
+                    </div>
 
-        <button type="submit">Добавить слушателя</button>
-    </form>
+                    <div class="mb-3">
+                        <label for="id_Номер_СНИЛС" class="form-label">СНИЛС</label>
+                        <input type="text" name="Номер_СНИЛС" id="id_Номер_СНИЛС" class="form-control" pattern="\d{3}[- ]?\d{3}[- ]?\d{3}[- ]?\d{2}" title="Формат: XXX-XXX-XXX XX" maxlength="14" placeholder="123-456-789 01">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_Телефон" class="form-label">Телефон</label>
+                        <input type="text" name="Телефон" id="id_Телефон" class="form-control" pattern="\d{10}" title="10 цифр без кода страны" maxlength="10" placeholder="9123456789">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_Email" class="form-label">Email</label>
+                        <input type="email" name="Email" id="id_Email" class="form-control" placeholder="email@example.com">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-circle"></i> Добавить слушателя
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
-<script>
-    function filterTable() {
-    const input = document.getElementById("Filter").value.toLowerCase();
-        document.querySelectorAll("#listener-table tbody tr").forEach(row => {
-            const text = row.innerText.toLowerCase();
-            row.style.display = text.includes(input) ? "" : "none";
-        });
-    }
-    document.querySelector('button[name="Слушатели_XLSX_save"]').addEventListener('click', function (e) {
-    e.preventDefault();
 
-    const selectedIds = [];
-    document.querySelectorAll('#listener-table tbody input[type="checkbox"]').forEach((checkbox) => {
-        if (checkbox.checked) {
-            const id = checkbox.closest('tr').dataset.id;
-            if (id) selectedIds.push(id);
-        }
+<script>
+// Фильтрация таблицы
+function filterTable() {
+    const input = document.getElementById("Filter").value.toLowerCase();
+    document.querySelectorAll("#listener-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
     });
-    //Если записи не выбраны галочками, будет добавлена вся таблица
+}
+
+// Выбрать все
+document.getElementById('select-all')?.addEventListener('change', function() {
+    document.querySelectorAll('.select-row').forEach(cb => {
+        cb.checked = this.checked;
+    });
+});
+
+// Экспорт в Excel
+function exportToExcel() {
+    const selectedIds = [];
+    document.querySelectorAll('.select-row:checked').forEach((checkbox) => {
+        const id = checkbox.closest('tr').dataset.id;
+        if (id) selectedIds.push(id);
+    });
+
     if (selectedIds.length === 0) {
-        document.querySelectorAll('#listener-table tbody input[type="checkbox"]').forEach((checkbox) => {
+        document.querySelectorAll('.select-row').forEach((checkbox) => {
             const id = checkbox.closest('tr').dataset.id;
             if (id) selectedIds.push(id);
         });
-        if(selectedIds.length === 0) {
-            alert("Нет данных для сохранения в таблицу Excel!")
-            throw new Error()
+        if (selectedIds.length === 0) {
+            alert("Нет данных для сохранения в таблицу Excel!");
+            return;
         }
     }
+
     fetch("{% url 'export_listeners_XLSX' %}", {
         method: "POST",
         headers: {
@@ -165,6 +261,6 @@
         window.URL.revokeObjectURL(url);
     })
     .catch(err => alert(err));
-    });
-    </script>
+}
+</script>
 {% endblock %}
