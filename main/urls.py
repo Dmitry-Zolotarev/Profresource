@@ -1,15 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from main.views import listeners, groups_courses, organisations, fias_search
-from main import views
-from main.views_monolith import (
-    import_groups_XLSX, import_courses_XLSX, 
-    материалы_view, страны_view, 
-    delete_material, delete_country,
-    training_record, order, generate_certificates_zip,
-    get_regions, get_districts, get_places, get_postcodes, get_streets
-)
+from main.views import listeners, groups_courses, organisations, fias_search, materials, countries, documents
 
 urlpatterns = [
     # Слушатели
@@ -31,32 +23,32 @@ urlpatterns = [
     path('groups/delete/<int:id>/', groups_courses.delete_group, name='delete_group'),
     path('groups/linking/delete/<int:id>/', groups_courses.delete_group_linking, name='delete_group_linking'),
     path('groups/export_XLSX/', groups_courses.export_groups_XLSX, name='export_groups_XLSX'),
-    path('groups/import_XLSX/', import_groups_XLSX, name='import_groups_XLSX'),
+    path('groups/import_XLSX/', groups_courses.import_groups_XLSX, name='import_groups_XLSX'),
     
     path('courses/', groups_courses.курсы_view, name='course_list'),
     path('courses/delete/<int:id>/', groups_courses.delete_course, name='delete_course'),
     path('courses/export_XLSX/', groups_courses.export_courses_XLSX, name='export_courses_XLSX'),
-    path('courses/import_XLSX/', import_courses_XLSX, name='import_courses_XLSX'),
+    path('courses/import_XLSX/', groups_courses.import_courses_XLSX, name='import_courses_XLSX'),
     
-    # Материалы (старые views)
-    path('materials/', материалы_view, name='material_list'),
-    path('materials/delete/<int:id>/', delete_material, name='delete_material'),
+    # Материалы
+    path('materials/', materials.материалы_view, name='material_list'),
+    path('materials/delete/<int:id>/', materials.delete_material, name='delete_material'),
     
-    # Страны (старые views)
-    path('countries/', страны_view, name='country_list'),
-    path('countries/delete/<int:id>/', delete_country, name='delete_country'),
+    # Страны
+    path('countries/', countries.страны_view, name='country_list'),
+    path('countries/delete/<int:id>/', countries.delete_country, name='delete_country'),
     
     # Документы
-    path('training_record/', training_record, name='training_record'),
-    path('order/', order, name='order'),
-    path('generate_certificates_zip/', generate_certificates_zip, name='generate_certificates_zip'),
+    path('training_record/', documents.training_record, name='training_record'),
+    path('order/', documents.order, name='order'),
+    path('generate_certificates_zip/', documents.generate_certificates_zip, name='generate_certificates_zip'),
     
     # Адреса
-    path('ajax/regions/', get_regions, name='get_regions'),
-    path('ajax/districts/', get_districts, name='get_districts'),
-    path('ajax/places/', get_places, name='get_places'),
-    path('ajax/postcodes/', get_postcodes, name='get_postcodes'),
-    path('ajax/streets/', get_streets, name='get_streets'),
+    path('ajax/regions/', fias_search.get_regions, name='get_regions'),
+    path('ajax/districts/', fias_search.get_districts, name='get_districts'),
+    path('ajax/places/', fias_search.get_places, name='get_places'),
+    path('ajax/postcodes/', fias_search.get_postcodes, name='get_postcodes'),
+    path('ajax/streets/', fias_search.get_streets, name='get_streets'),
     
     # ФИАС поиск адресов
     path('ajax/fias/search/', fias_search.search_fias_addresses, name='fias_search'),
