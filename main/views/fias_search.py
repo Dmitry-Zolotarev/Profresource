@@ -5,11 +5,8 @@ AJAX endpoints для поиска адресов через API ФИАС.
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
-from django.db.models import Q
 import requests
 import logging
-
-from main.models import Регионы, Районы, Населенные_пункты, Почтовые_индексы, Улицы, Названия_улиц
 
 logger = logging.getLogger(__name__)
 
@@ -25,25 +22,33 @@ def search_fias_addresses(request):
     types: region, district, place, street
     """
     query = request.GET.get('q', '').strip()
-    search_type = request.GET.get('type', 'place')
+    search_type = request.GET.get('type', 'place')  # region, district, place, street
     
     if len(query) < 2:
         return JsonResponse([], safe=False)
     
+    # Сначала пробуем локальную базу
     local_results = _search_local(query, search_type)
     if local_results:
         return JsonResponse(local_results[:20], safe=False)
     
+    # Если локально не найдено — пробуем API ФИАС
     fias_results = _search_fias_api(query, search_type)
     if fias_results:
         return JsonResponse(fias_results[:20], safe=False)
     
+    # Fallback: просто фильтруем по подстроке
     fallback = _search_fallback(query, search_type)
     return JsonResponse(fallback[:20], safe=False)
 
 
 def _search_local(query, search_type):
     """Поиск в локальной базе."""
+    from main.models import (
+        Регионы, Районы, Населенные_пункты, 
+        Названия_улиц, Почтовые_индексы, Улицы
+    )
+    
     results = []
     query_lower = query.lower()
     
@@ -94,6 +99,8 @@ def _search_local(query, search_type):
 def _search_fias_api(query, search_type):
     """Поиск через API ФИАС."""
     try:
+        # API ФИАС для поиска по названию
+        # Endpoint: /SearchByName?name={name}
         url = f"{FIAS_API_BASE}/SearchByName"
         params = {'name': query}
         
@@ -103,6 +110,7 @@ def _search_fias_api(query, search_type):
             data = response.json()
             results = []
             
+            # Парсим ответ ФИАС
             for item in data.get('result', [])[:20]:
                 name = item.get('name', '')
                 if name and query.lower() in name.lower():
@@ -124,6 +132,11 @@ def _search_fias_api(query, search_type):
 
 def _search_fallback(query, search_type):
     """Простой fallback — поиск по подстроке."""
+    from main.models import (
+        Регионы, Районы, Населенные_пункты, 
+        Названия_улиц, Почтовые_индексы, Улицы
+    )
+    
     results = []
     query_lower = query.lower()
     
@@ -157,10 +170,12 @@ def get_fias_hierarchy(request):
     if len(query) < 2:
         return JsonResponse({'error': 'Минимум 2 символа'}, status=400)
     
+    # Сначала ищем в локальной базе
     local_result = _get_local_hierarchy(query)
     if local_result:
         return JsonResponse(local_result)
     
+    # Пробуем ФИАС API
     fias_result = _get_fias_hierarchy(query)
     if fias_result:
         return JsonResponse(fias_result)
@@ -170,6 +185,9 @@ def get_fias_hierarchy(request):
 
 def _get_local_hierarchy(query):
     """Получение иерархии из локальной базы."""
+    from main.models import Регионы, Районы, Населенные_пункты, Улицы, Почтовые_индексы
+    
+    # Ищем регион
     region = Регионы.objects.filter(Название__icontains=query).first()
     if not region:
         return None
@@ -185,6 +203,7 @@ def _get_local_hierarchy(query):
         'streets': []
     }
     
+    # Районы региона
     for district in Районы.objects.filter(Регион=region)[:10]:
         result['districts'].append({
             'id': district.id,
@@ -192,6 +211,7 @@ def _get_local_hierarchy(query):
             'kladr': district.Код_КЛАДР
         })
     
+    # Населённые пункты
     for place in Населенные_пункты.objects.filter(Регион=region)[:20]:
         indexes = Почтовые_индексы.objects.filter(Населенный_пункт=place).values_list('Индекс', flat=True)
         result['places'].append({
@@ -201,6 +221,7 @@ def _get_local_hierarchy(query):
             'indexes': list(indexes)[:5]
         })
     
+    # Улицы
     for street in Улицы.objects.filter(Населенный_пункт__Регион=region)[:20]:
         result['streets'].append({
             'id': street.id,
@@ -221,58 +242,11 @@ def _get_fias_hierarchy(query):
         
         if response.status_code == 200:
             data = response.json()
+            # Парсим иерархию из ФИАС
+            # TODO: реализовать полную парсинг иерархии
             return {'fias': True, 'query': query}
             
     except Exception as e:
         logger.warning(f"ФИАС API hierarchy error: {e}")
     
     return None
-
-
-@require_GET
-def get_regions(request):
-    страна_id = request.GET.get('Страна')
-    регионы = Регионы.objects.filter(Страна_id=страна_id).order_by('Название')
-    return JsonResponse(list(регионы.values('id', 'Название')), safe=False)
-
-
-@require_GET
-def get_districts(request):
-    region_id = request.GET.get('region_id')
-    if region_id:
-        районы = Районы.objects.filter(Регион_id=region_id).order_by('Название')
-    else:
-        районы = Районы.objects.all().order_by('Название')
-    return JsonResponse(list(районы.values('id', 'Название')), safe=False)
-
-
-@require_GET
-def get_places(request):
-    region_id = request.GET.get('region_id')
-    district_id = request.GET.get('district_id')
-    if district_id and district_id != 'null':
-        places = Населенные_пункты.objects.filter(Район_id=district_id)
-    elif region_id:
-        places = Населенные_пункты.objects.filter(
-            Q(Регион_id=region_id) |
-            Q(Район__Регион_id=region_id)
-        )
-    else:
-        places = Населенные_пункты.objects.all()
-    places = places.order_by('Название')
-    return JsonResponse(list(places.values('id', 'Название')), safe=False)
-
-
-@require_GET
-def get_postcodes(request):
-    place_id = request.GET.get('place_id')
-    postcodes = Почтовые_индексы.objects.filter(Населенный_пункт_id=place_id).order_by('Индекс')
-    return JsonResponse(list(postcodes.values('id', 'Индекс')), safe=False)
-
-
-@require_GET
-def get_streets(request):
-    place_id = request.GET.get('place_id')
-    улицы = Улицы.objects.filter(Населенный_пункт_id=place_id).select_related('Название').order_by('Название__Название')
-    result = [{'id': улица.id, 'Название': улица.Название.Название} for улица in улицы]
-    return JsonResponse(result, safe=False)

@@ -155,11 +155,10 @@ class КурсForm(forms.ModelForm):
     
     class Meta:
         model = Курсы
-        fields = ['Название', 'Тип', 'Объём_часов']
+        fields = ['Название', 'Тип']
         widgets = {
             'Название': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Название курса'}),
             'Тип': forms.Select(attrs={'class': 'form-control'}),
-            'Объём_часов': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'max': '999'}),
         }
 
 

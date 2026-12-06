@@ -38,23 +38,49 @@ def организации_view(request):
                 messages.success(request, "Организация успешно добавлена!")
                 return redirect('organisation_list')
         elif 'submit_привязка' in request.POST:
+            слушатель_id = request.POST.get('Слушатель_id')
+            организация_id = request.POST.get('Организация_id')
+            должность = request.POST.get('Должность')
+            
+            if слушатель_id:
+                уже_привязан = Человек_организация.objects.filter(
+                    Слушатель_id=слушатель_id
+                ).select_related('Организация', 'Слушатель').first()
+                
+                if уже_привязан:
+                    фио = f"{уже_привязан.Слушатель.Фамилия} {уже_привязан.Слушатель.Имя} {уже_привязан.Слушатель.Отчество}"
+                    messages.error(request, f"{фио} уже привязан к {уже_привязан.Организация.Название}!")
+                    return redirect('organisation_list')
+            
             if Человек_организация.objects.filter(
-                    Слушатель_id=request.POST.get('Слушатель'),
-                    Организация_id=request.POST.get('Организация'),
-                    Должность=request.POST.get('Должность'),
+                    Слушатель_id=слушатель_id,
+                    Организация_id=организация_id,
+                    Должность=должность,
             ).exists():
                 messages.warning(request, "Эта привязка уже есть в базе данных!")
             else:
                 Человек_организация.objects.create(
-                    Слушатель_id=request.POST.get('Слушатель'),
-                    Организация_id=request.POST.get('Организация'),
-                    Должность=request.POST.get('Должность'),
+                    Слушатель_id=слушатель_id,
+                    Организация_id=организация_id,
+                    Должность=должность,
                 )
                 messages.success(request, "Привязка создана!")
                 return redirect('organisation_list')
     
+    слушатели_data = list(
+        Слушатели.objects.all().values('id', 'Фамилия', 'Имя', 'Отчество', 'ИНН', 'Дата_рождения')
+    )
+    for item in слушатели_data:
+        if item.get('Дата_рождения'):
+            item['Дата_рождения'] = item['Дата_рождения'].strftime('%Y-%m-%d')
+    
+    организации_data = list(
+        Организации.objects.all().values('id', 'Название')
+    )
+    
     return render(request, 'main/OrganisationList.html', {
-        'слушатели': Слушатели.objects.all(),
+        'слушатели_json': json.dumps(слушатели_data, ensure_ascii=False),
+        'организации_json': json.dumps(организации_data, ensure_ascii=False),
         'организации': Организации.objects.all(),
         'привязки': Человек_организация.objects.all(),
     })

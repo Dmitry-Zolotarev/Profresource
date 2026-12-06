@@ -134,13 +134,12 @@
                                 <th>ИНН</th>
                                 <th>Организация</th>
                                 <th>Должность</th>
-                                <th width="50"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for чел_орг in привязки %}
                             <tr>
-                                <td>{{ чел_орг.Слушатель.Фамилия }} {{ чел_орг.Слушатель.Имя }} {{ чел_орг.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                                <td>{{ чел_орг.Слушатель.Фамилия }} {{ чел_орг.Слушатель.Имя }}{% if чел_орг.Слушатель.Отчество %} {{ чел_орг.Слушатель.Отчество }}{% endif %}{% if чел_орг.Слушатель.Дата_рождения %} ({{ чел_орг.Слушатель.Дата_рождения|date:"d.m.Y" }}){% endif %}</td>
                                 <td>{{ чел_орг.Слушатель.ИНН|default:"-" }}</td>
                                 <td>{{ чел_орг.Организация.Название }}</td>
                                 <td>{{ чел_орг.Должность|default:"-" }}</td>
@@ -177,23 +176,20 @@
                 <form class="account-form" method="post" action="{% url 'organisation_list' %}" style="max-width: 100%;">
                     {% csrf_token %}
                     <div class="mb-3">
-                        <label for="linking-listener-org" class="form-label">Слушатель</label>
-                        <input type="text" class="form-control autocomplete-input" id="linking-listener-org-search" placeholder="ФИО или ИНН..." data-autocomplete-url="{% url 'search_listeners_ajax' %}" data-min-chars="2">
-                        <select name="Слушатель" id="linking-listener-org" class="form-select autocomplete-select" required>
-                            <option value="">-- Выберите --</option>
-                            {% for слушатель in слушатели %}
-                            <option value="{{ слушатель.id }}">{{ слушатель.Фамилия }} {{ слушатель.Имя }} (ИНН: {{ слушатель.ИНН|default:"-" }})</option>
-                            {% endfor %}
-                        </select>
+                        <label for="linking-listener-input" class="form-label">Слушатель</label>
+                        <div class="custom-select-wrapper">
+                            <input type="text" name="Слушатель" id="linking-listener-input" class="form-control" placeholder="Поиск..." autocomplete="off">
+                            <input type="hidden" name="Слушатель_id" id="linking-listener-select">
+                            <div class="custom-dropdown" id="linking-listener-dropdown" style="display:none;"></div>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label for="linking-org" class="form-label">Организация</label>
-                        <select name="Организация" id="linking-org" class="form-select" required>
-                            <option value="">-- Выберите --</option>
-                            {% for организация in организации %}
-                            <option value="{{ организация.id }}">{{ организация.Название }}</option>
-                            {% endfor %}
-                        </select>
+                        <label for="linking-org-input" class="form-label">Организация</label>
+                        <div class="custom-select-wrapper">
+                            <input type="text" name="Организация" id="linking-org-input" class="form-control" placeholder="Поиск..." autocomplete="off">
+                            <input type="hidden" name="Организация_id" id="linking-org-select">
+                            <div class="custom-dropdown" id="linking-org-dropdown" style="display:none;"></div>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label for="linking-position" class="form-label">Должность</label>
@@ -209,6 +205,126 @@
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', () => {
+    const linkingListenerInput = document.getElementById('linking-listener-input');
+    const linkingListenerSelect = document.getElementById('linking-listener-select');
+    const linkingListenerDropdown = document.getElementById('linking-listener-dropdown');
+    const linkingOrgInput = document.getElementById('linking-org-input');
+    const linkingOrgSelect = document.getElementById('linking-org-select');
+    const linkingOrgDropdown = document.getElementById('linking-org-dropdown');
+
+    const dropdownData = {
+        listener: { input: linkingListenerInput, select: linkingListenerSelect, dropdown: linkingListenerDropdown, items: [], elements: [] },
+        org: { input: linkingOrgInput, select: linkingOrgSelect, dropdown: linkingOrgDropdown, items: [], elements: [] }
+    };
+
+    function openDropdown(name) {
+        const dd = dropdownData[name];
+        if (dd.items.length === 0) return;
+        closeAllDropdowns(name);
+        dd.dropdown.style.display = 'block';
+        dd.elements.forEach(el => el.style.display = '');
+    }
+
+    function closeDropdown(name) {
+        dropdownData[name].dropdown.style.display = 'none';
+    }
+
+    function closeAllDropdowns(except = null) {
+        Object.keys(dropdownData).forEach(name => {
+            if (name !== except) {
+                dropdownData[name].dropdown.style.display = 'none';
+            }
+        });
+    }
+
+    function filterDropdown(name) {
+        const dd = dropdownData[name];
+        const filter = dd.input.value.toLowerCase();
+        dd.elements.forEach((el, index) => {
+            if (filter === '' || dd.items[index].label.toLowerCase().includes(filter)) {
+                el.style.display = '';
+            } else {
+                el.style.display = 'none';
+            }
+        });
+    }
+
+    function populateDropdown(name, items, labelKey = 'Название') {
+        const dd = dropdownData[name];
+        dd.items = items.map(item => ({
+            id: item.id,
+            label: item[labelKey] || item.name
+        }));
+        dd.dropdown.innerHTML = '';
+        dd.elements = [];
+        dd.items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-item';
+            div.textContent = item.label;
+            div.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                dd.input.value = item.label;
+                dd.select.value = item.id;
+                dd.dropdown.style.display = 'none';
+            });
+            dd.dropdown.appendChild(div);
+            dd.elements.push(div);
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-select-wrapper')) {
+            closeAllDropdowns();
+        }
+    });
+
+    // Загружаем слушателей
+    const listeners = {{ слушатели_json|safe }};
+    const formattedListeners = listeners.map(item => {
+        const birthDate = item.Дата_рождения ? new Date(item.Дата_рождения).toLocaleDateString('ru-RU') : '';
+        const otchestvo = item.Отчество || '';
+        const namePart = otchestvo ? ` ${otchestvo}` : '';
+        return {
+            id: item.id,
+            Название: `${item.Фамилия} ${item.Имя}${namePart} (${birthDate}, ИНН: ${item.ИНН || '-'})`
+        };
+    });
+    populateDropdown('listener', formattedListeners, 'Название');
+
+    // Загружаем организации
+    const organizations = {{ организации_json|safe }};
+    populateDropdown('org', organizations, 'Название');
+
+    Object.keys(dropdownData).forEach(name => {
+        const dd = dropdownData[name];
+        dd.input.addEventListener('mousedown', () => {
+            if (dd.dropdown.style.display === 'block') {
+                closeDropdown(name);
+            } else {
+                openDropdown(name);
+            }
+        });
+        dd.input.addEventListener('input', () => {
+            if (dd.items.length > 0 && dd.dropdown.style.display === 'block') {
+                filterDropdown(name);
+            }
+        });
+    });
+
+    // Обработка формы привязки
+    const linkingForm = document.querySelector('form[action*="organisation_list"]');
+    if (linkingForm) {
+        linkingForm.addEventListener('submit', function(e) {
+            if (!linkingListenerSelect.value || !linkingOrgSelect.value) {
+                e.preventDefault();
+                alert('Выберите слушателя и организацию');
+                return;
+            }
+        });
+    }
+});
+
 function filterTable() {
     const input = document.getElementById("Filter").value.toLowerCase();
     document.querySelectorAll("#organisation-table tbody tr").forEach(row => {
@@ -308,4 +424,12 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
     .catch(err => alert(err));
 });
 </script>
+
+{% if messages %}
+<script>
+{% for message in messages %}
+alert('{{ message|escapejs }}');
+{% endfor %}
+</script>
+{% endif %}
 {% endblock %}

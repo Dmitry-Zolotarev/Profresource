@@ -133,7 +133,6 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const countryInput = document.getElementById('country-select');
     const orgInput = document.getElementById('org-input');
     const orgSelect = document.getElementById('org-select');
     const orgDropdown = document.getElementById('org-dropdown');
@@ -162,17 +161,16 @@ document.addEventListener('DOMContentLoaded', () => {
         street: { input: streetInput, select: streetSelect, dropdown: streetDropdown, items: [], elements: [] }
     };
 
-    function toggleDropdown(name, forceOpen = null) {
+    function openDropdown(name) {
         const dd = dropdownData[name];
-        const isOpen = dd.dropdown.style.display === 'block';
-        const shouldOpen = forceOpen !== null ? forceOpen : !isOpen;
-        
-        if (shouldOpen && dd.items.length > 0) {
-            dd.dropdown.style.display = 'block';
-            filterDropdown(name);
-        } else {
-            dd.dropdown.style.display = 'none';
-        }
+        if (dd.items.length === 0) return;
+        closeAllDropdowns(name);
+        dd.dropdown.style.display = 'block';
+        dd.elements.forEach(el => el.style.display = '');
+    }
+
+    function closeDropdown(name) {
+        dropdownData[name].dropdown.style.display = 'none';
     }
 
     function closeAllDropdowns(except = null) {
@@ -186,8 +184,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function filterDropdown(name) {
         const dd = dropdownData[name];
         const filter = dd.input.value.toLowerCase();
-        
-        // Показываем/скрываем элементы в зависимости от фильтра
         dd.elements.forEach((el, index) => {
             if (filter === '' || dd.items[index].label.toLowerCase().includes(filter)) {
                 el.style.display = '';
@@ -195,62 +191,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.style.display = 'none';
             }
         });
-        
-        // Проверяем, есть ли видимые элементы
-        const visibleCount = dd.elements.filter(el => el.style.display !== 'none').length;
-        dd.dropdown.style.display = visibleCount > 0 ? 'block' : 'none';
     }
 
-    function loadOptions(name, url, paramName, paramValue, labelKey = 'Название') {
-        fetch(`${url}?${paramName}=${paramValue}`)
-            .then(res => res.json())
-            .then(data => {
-                const dd = dropdownData[name];
-                dd.items = data.map(item => ({
-                    id: item.id,
-                    label: item[labelKey] || item.name
-                }));
-                
-                // Создаём элементы один раз
-                dd.dropdown.innerHTML = '';
-                dd.elements = [];
-                dd.items.forEach(item => {
-                    const div = document.createElement('div');
-                    div.className = 'dropdown-item';
-                    div.textContent = item.label;
-                    div.addEventListener('mousedown', (e) => {
-                        e.preventDefault(); // Предотвращаем потерю фокуса
-                        dd.input.value = item.label;
-                        dd.select.value = item.id;
-                        dd.dropdown.style.display = 'none';
-                    });
-                    dd.dropdown.appendChild(div);
-                    dd.elements.push(div);
-                });
-            })
-            .catch(err => console.error('Error loading options:', err));
-    }
-
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.custom-select-wrapper')) {
-            closeAllDropdowns();
-        }
-    });
-
-    // Загрузить все данные сразу
-    function loadAllData() {
-        if (countryInput.value) {
-            loadOptions('region', '/ajax/regions/', 'Страна', countryInput.value);
-        }
-        // Загрузить все организации
-        const организации = {{ организации_json|safe }};
-        const dd = dropdownData.org;
-        dd.items = Array.from(организации).map(item => ({
+    function populateDropdown(name, items, labelKey = 'Название') {
+        const dd = dropdownData[name];
+        dd.items = items.map(item => ({
             id: item.id,
-            label: `${item.Название} (ИНН: ${item.ИНН || '-'})`
+            label: item[labelKey] || item.name
         }));
-        
-        // Создаём элементы один раз
         dd.dropdown.innerHTML = '';
         dd.elements = [];
         dd.items.forEach(item => {
@@ -262,44 +210,50 @@ document.addEventListener('DOMContentLoaded', () => {
                 dd.input.value = item.label;
                 dd.select.value = item.id;
                 dd.dropdown.style.display = 'none';
+                // Вызываем change чтобы загрузить дочерние списки
+                dd.input.dispatchEvent(new Event('change', { bubbles: true }));
             });
             dd.dropdown.appendChild(div);
             dd.elements.push(div);
         });
     }
+
+    function loadOptions(name, url, paramName, paramValue, labelKey = 'Название') {
+        fetch(`${url}?${paramName}=${paramValue}`)
+            .then(res => res.json())
+            .then(data => {
+                populateDropdown(name, data, labelKey);
+            })
+            .catch(err => console.error('Error loading options:', err));
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-select-wrapper')) {
+            closeAllDropdowns();
+        }
+    });
+
+    function loadAllData() {
+        const организации = {{ организации_json|safe }};
+        populateDropdown('org', организации, 'Название');
+        loadOptions('region', '/ajax/regions/', 'Страна', 1);
+    }
     loadAllData();
 
-    // Обработчики кликов и ввода
     Object.keys(dropdownData).forEach(name => {
         const dd = dropdownData[name];
-        dd.input.addEventListener('click', () => {
-            if (dd.items.length > 0) {
-                toggleDropdown(name);
+        dd.input.addEventListener('mousedown', () => {
+            if (dd.dropdown.style.display === 'block') {
+                closeDropdown(name);
+            } else {
+                openDropdown(name);
             }
         });
         dd.input.addEventListener('input', () => {
-            if (dd.items.length > 0) {
+            if (dd.items.length > 0 && dd.dropdown.style.display === 'block') {
                 filterDropdown(name);
             }
         });
-        dd.input.addEventListener('blur', () => {
-            setTimeout(() => {
-                if (!dd.dropdown.contains(document.activeElement)) {
-                    dd.dropdown.style.display = 'none';
-                }
-            }, 100);
-        });
-    });
-
-    countryInput.addEventListener('change', function () {
-        loadOptions('region', '/ajax/regions/', 'Страна', this.value);
-        closeAllDropdowns();
-        ['org', 'district', 'place', 'postcode', 'street'].forEach(name => {
-            dropdownData[name].items = [];
-            dropdownData[name].input.value = '';
-            dropdownData[name].select.value = '';
-        });
-        loadAllData();
     });
 
     regionInput.addEventListener('change', function() {
@@ -310,6 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         ['postcode', 'street'].forEach(name => {
             dropdownData[name].items = [];
+            dropdownData[name].elements = [];
+            dropdownData[name].dropdown.innerHTML = '';
             dropdownData[name].input.value = '';
             dropdownData[name].select.value = '';
         });
@@ -325,6 +281,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         ['postcode', 'street'].forEach(name => {
             dropdownData[name].items = [];
+            dropdownData[name].elements = [];
+            dropdownData[name].dropdown.innerHTML = '';
             dropdownData[name].input.value = '';
             dropdownData[name].select.value = '';
         });
@@ -338,17 +296,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Валидация формы перед отправкой
     const form = document.querySelector('.account-form');
     const houseNumber = document.getElementById('house-number');
     form.addEventListener('submit', function(e) {
         const errors = [];
-        
         if (!regionSelect.value) errors.push('Выберите регион');
         if (!placeSelect.value) errors.push('Выберите населённый пункт');
         if (!streetSelect.value) errors.push('Выберите улицу');
         if (!houseNumber.value.trim()) errors.push('Введите номер дома');
-        
         if (errors.length > 0) {
             e.preventDefault();
             alert('Необходимо заполнить:\n' + errors.join('\n'));

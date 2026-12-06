@@ -6,7 +6,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.db.models import Q
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from io import BytesIO
 import json
@@ -164,79 +164,3 @@ def export_courses_XLSX(request):
         return response
     except Exception as e:
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
-
-
-def import_groups_XLSX(request):
-    groups_count = Группы.objects.all().count()
-    group_links_count = Человек_группа.objects.all().count()
-    if request.method == "POST" and request.FILES.get("excel_file"):
-        try:
-            file = request.FILES["excel_file"]
-            wb = load_workbook(file)
-            ws = wb.active
-
-            rows = list(ws.iter_rows(min_row=2, values_only=True))
-            for row in rows:
-                слушатель, статус, группа_id, курс, тип_курса = row
-                if "(ИНН:" not in слушатель:
-                    continue
-
-                фио, инн = слушатель.split("(ИНН:")
-                фио_parts = фио.strip().split()
-                фамилия = фио_parts[0]
-                имя = фио_parts[1] if len(фио_parts) > 1 else ""
-                отчество = фио_parts[2] if len(фио_parts) > 2 else ""
-                инн = инн.strip(") ").strip()
-                курс_obj = Курсы.objects.filter(Название=курс).first()
-                статус_obj = Статусы.objects.filter(Название=статус).first()
-                try:
-                    слушатель_obj, _ = Слушатели.objects.get_or_create(
-                        ИНН=инн,
-                        defaults={"Фамилия": фамилия, "Имя": имя, "Отчество": отчество},
-                    )
-                except Exception:
-                    continue
-                группа, _ = Группы.objects.get_or_create(
-                    id=группа_id,
-                    defaults={"Курс": курс_obj},
-                )
-                Человек_группа.objects.get_or_create(
-                    Слушатель=слушатель_obj,
-                    Группа=группа,
-                    Статус=статус_obj
-                )
-            if groups_count == Группы.objects.all().count() and group_links_count == Человек_группа.objects.all().count():
-                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
-            else:
-                messages.success(request, "Успешно добавлены новые данные.")
-            return redirect("group_list")
-        except Exception as e:
-            return JsonResponse({"error": f"Ошибка при импорте из Excel: {str(e)}"}, status=400)
-    return JsonResponse({"error": "Файл не был загружен."}, status=400)
-
-
-def import_courses_XLSX(request):
-    courses_count = Курсы.objects.all().count()
-    if request.method == 'POST' and request.FILES.get('excel_file'):
-        excel_file = request.FILES['excel_file']
-        try:
-            wb = load_workbook(excel_file)
-            sheet = wb.active
-            for row in sheet.iter_rows(min_row=2, values_only=True):
-                название, тип, число_часов = row[:3]
-                тип_obj = Типы_курсов.objects.filter(Название__iexact=тип).first()
-                if Курсы.objects.filter(Название=название, Тип=тип_obj).exists():
-                    continue
-                if название and тип_obj and число_часов:
-                    Курсы.objects.create(
-                        Название=название,
-                        Тип=тип_obj,
-                        Объём_часов=число_часов
-                    )
-            if courses_count == Курсы.objects.all().count():
-                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
-            else:
-                messages.success(request, "Успешно добавлены новые данные.")
-        except Exception as e:
-            messages.error(request, f"Ошибка при открытии таблицы Excel: {e}")
-    return redirect('course_list')
