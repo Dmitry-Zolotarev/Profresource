@@ -202,7 +202,7 @@ class Слушатели(models.Model):
     Серия_паспорта = models.CharField(max_length=10, blank=True, null=True)
     Номер_паспорта = models.CharField(max_length=20, blank=True, null=True)
     Гражданство = models.ForeignKey(Страны, on_delete=models.SET_NULL, null=True, related_name='гражданство')
-    Номер_СНИЛС = models.CharField(max_length=14, blank=True, null=True, help_text="Формат: XXX-XXX-XXX XX")
+    Номер_СНИЛС = models.CharField(max_length=14, blank=True, null=True, unique=True, help_text="Формат: XXX-XXX-XXX XX")
     ИНН = models.CharField(max_length=12, blank=True, null=True)
     Телефон = models.CharField(max_length=10, blank=True, null=True)
     Email = models.EmailField(blank=True, null=True)
@@ -332,6 +332,31 @@ class Адреса_организаций(models.Model):
     def __str__(self):
         return f"{self.Организация} - {self.Адрес.full_address()}"
 
+
+class Дипломы_слушателей(models.Model):
+    """Дипломы слушателей - связь один-к-одному."""
+    СЛУЧАИ_ОБРАЗОВАНИЯ = [
+        ('высшее', 'Высшее'),
+        ('среднее_проф', 'Среднее профессиональное'),
+    ]
+    
+    Слушатель = models.OneToOneField(Слушатели, on_delete=models.CASCADE, related_name='диплом')
+    Тип_образования = models.CharField(
+        max_length=20,
+        choices=СЛУЧАИ_ОБРАЗОВАНИЯ,
+        default='среднее_проф'
+    )
+    Серия_диплома = models.CharField(max_length=50, blank=True, default='')
+    Номер_диплома = models.CharField(max_length=50, blank=True, default='')
+    Образовательная_организация = models.CharField(max_length=255, blank=True, default='')
+    Год_окончания = models.IntegerField(blank=True, null=True, help_text="Год окончания обучения")
+    
+    class Meta:
+        verbose_name = 'Диплом'
+        verbose_name_plural = 'Дипломы слушателей'
+    
+    def __str__(self):
+        return f"{self.Слушатель} - {self.Тип_образования} ({self.Год_окончания or 'Н/Д'})"
 
 class Адреса_слушателей(models.Model):
     Слушатель = models.OneToOneField(Слушатели, on_delete=models.CASCADE)

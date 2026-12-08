@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from main.views import listeners, groups_courses, organisations, fias_search
+from main.views import listeners, groups_courses, organisations, fias_search, diplomas
 from main import views
 from main.views_monolith import (
     import_groups_XLSX, import_courses_XLSX, 
@@ -65,6 +65,10 @@ urlpatterns = [
     path('organisation_addresses/', organisations.адреса_организаций_view, name='organisation_addresses'),
     path('listener_addresses/delete/<int:id>/', listeners.delete_listener_address, name='delete_listener_address'),
     path('organisation_addresses/delete/<int:id>/', organisations.delete_organisation_address, name='delete_organisation_address'),
+    
+    # Дипломы слушателей
+    path('diplomas/', diplomas.дипломы_слушателей_view, name='diploma_list'),
+    path('diplomas/delete/<int:id>/', diplomas.delete_diploma, name='delete_diploma'),
 ]
 
 if settings.DEBUG:

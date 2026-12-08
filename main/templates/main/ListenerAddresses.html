@@ -6,8 +6,9 @@
     <!-- Левая колонка - таблица -->
     <div class="col-table">
         <div class="card">
-            <div class="card-header bg-primary text-white">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Адреса слушателей</h5>
+                <input type="text" placeholder="Поиск..." id="Filter" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterTable()">
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -23,7 +24,7 @@
                         <tbody>
                             {% for адрес in адреса %}
                             <tr>
-                                <td>{{ адрес.Слушатель.Фамилия }} {{ адрес.Слушатель.Имя }} {{ адрес.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                                <td>{{ адрес.Слушатель.Фамилия }} {{ адрес.Слушатель.Имя }} {{ адрес.Слушатель.Отчество|default_if_none:""}}</td>
                                 <td>{{ адрес.Слушатель.ИНН|default:"-" }}</td>
                                 <td><small>{{ адрес.Адрес.full_address }}</small></td>
                                 <td>
@@ -317,5 +318,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// Фильтрация таблицы
+function filterTable() {
+    const input = document.getElementById("Filter").value.toLowerCase();
+    document.querySelectorAll("#addresses-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
+    });
+}
 </script>
 {% endblock %}

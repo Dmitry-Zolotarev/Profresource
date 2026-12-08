@@ -6,8 +6,9 @@
     <!-- Левая колонка - таблица -->
     <div class="col-table">
         <div class="card">
-            <div class="card-header bg-primary text-white">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="bi bi-mortarboard"></i> Данные об образовании</h5>
+                <input type="text" placeholder="Поиск..." id="Filter" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterTable()">
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -16,17 +17,17 @@
                             <tr>
                                 <th>Слушатель</th>
                                 <th>ИНН</th>
-                                <th>Тип образования</th>
+                                <th>Тип</th>
+                                <th>Серия диплома</th>
                                 <th>Номер диплома</th>
-                                <th>Образовательная организация</th>
+                                <th>Учебное заведение</th>
                                 <th>Год окончания</th>
-                                <th width="50"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for диплом in дипломы %}
                             <tr>
-                                <td>{{ диплом.Слушатель.Фамилия }} {{ диплом.Слушатель.Имя }} {{ диплом.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                                <td>{{ диплом.Слушатель.Фамилия }} {{ диплом.Слушатель.Имя }} {{ диплом.Слушатель.Отчество|default_if_none:"" }}</td>
                                 <td>{{ диплом.Слушатель.ИНН|default:"-" }}</td>
                                 <td>
                                     {% if диплом.Тип_образования == 'высшее' %}
@@ -35,6 +36,7 @@
                                         <span class="badge bg-warning">Среднее профессиональное</span>
                                     {% endif %}
                                 </td>
+                                <td>{{ диплом.Серия_диплома|default:"-" }}</td>
                                 <td>{{ диплом.Номер_диплома|default:"-" }}</td>
                                 <td><small>{{ диплом.Образовательная_организация|default:"-" }}</small></td>
                                 <td>{{ диплом.Год_окончания|default:"-" }}</td>
@@ -49,7 +51,7 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
+                                <td colspan="8" class="text-center text-muted py-4">
                                     <i class="bi bi-inbox empty-icon"></i>
                                     <p class="mt-2">Записи об образовании не найдены</p>
                                 </td>
@@ -89,14 +91,20 @@
                         </select>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="diploma-number" class="form-label">Номер диплома</label>
-                        <input type="text" name="Номер_диплома" id="diploma-number" class="form-control w-100" placeholder="123456">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="diploma-series" class="form-label">Серия диплома</label>
+                            <input type="text" name="Серия_диплома" id="diploma-series" class="form-control w-100" placeholder="123456" inputmode="numeric" oninput="this.value = this.value.replace(/\D/g, '')" maxlength="6">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="diploma-number" class="form-label">Номер диплома</label>
+                            <input type="text" name="Номер_диплома" id="diploma-number" class="form-control w-100" placeholder="123456789" inputmode="numeric" oninput="this.value = this.value.replace(/\D/g, '')" maxlength="9">
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label for="org-name" class="form-label">Образовательная организация</label>
-                        <input type="text" name="Образовательная_организация" id="org-name" class="form-control w-100" placeholder="Название университета/колледжа">
+                        <label for="org-name" class="form-label">Учебное заведение</label>
+                        <input type="text" name="Образовательная_организация" id="org-name" class="form-control w-100" placeholder="Введите название">
                     </div>
 
                     <div class="mb-3">
@@ -226,5 +234,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// Фильтрация таблицы
+function filterTable() {
+    const input = document.getElementById("Filter").value.toLowerCase();
+    document.querySelectorAll("#diploma-table tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
+    });
+}
 </script>
 {% endblock %}

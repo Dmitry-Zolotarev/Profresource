@@ -424,12 +424,4 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
     .catch(err => alert(err));
 });
 </script>
-
-{% if messages %}
-<script>
-{% for message in messages %}
-alert('{{ message|escapejs }}');
-{% endfor %}
-</script>
-{% endif %}
 {% endblock %}

@@ -3,12 +3,14 @@
 """
 
 from django import forms
+from django.core.exceptions import ValidationError
 from .models import (
     Слушатели, Пол, Группы, Курсы, Типы_курсов,
     Материалы_курсов, Типы_материалов,
     Организации, Человек_группа, Человек_организация,
     Статусы, Образование, Адреса_слушателей, Адреса_организаций
 )
+from main.validators import validate_snils
 
 
 class СлушательForm(forms.ModelForm):
@@ -110,6 +112,16 @@ class СлушательForm(forms.ModelForm):
             'Гражданство': forms.Select(attrs={'class': 'form-control'}),
         }
     
+    def clean_Номер_СНИЛС(self):
+        """Валидация формата и контрольной суммы СНИЛС."""
+        snils = self.cleaned_data.get('Номер_СНИЛС')
+        if snils:
+            try:
+                validate_snils(snils)
+            except ValidationError as e:
+                raise ValidationError(e.message)
+        return snils
+
     def clean(self):
         cleaned_data = super().clean()
         

@@ -15,10 +15,10 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             {% for message in messages %}
-            showToast('{{ message|escapejs }}', '{{ message.tags }}');
+                showToast('{{ message|escapejs }}', '{{ message.tags }}', 3000);
             {% endfor %}
         });
-        function showToast(message, type) {
+        function showToast(message, type, delay) {
             const toastContainer = document.getElementById('toast-container');
             if (!toastContainer) return;
             const bgClass = type === 'error' ? 'bg-danger' : type === 'warning' ? 'bg-warning' : 'bg-success';
@@ -31,7 +31,7 @@
                 <div class="toast-body">${message}</div>
             `;
             toastContainer.appendChild(toast);
-            const bsToast = new bootstrap.Toast(toast, { delay: 5000 });
+            const bsToast = new bootstrap.Toast(toast, { delay: delay });
             bsToast.show();
             toast.addEventListener('hidden.bs.toast', () => toast.remove());
         }
@@ -58,6 +58,11 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'listener_addresses' %}active{% endif %}" href="{% url 'listener_addresses' %}">
                             <i class="bi bi-geo-alt"></i> Адреса слушателей
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'diploma_list' %}active{% endif %}" href="{% url 'diploma_list' %}">
+                            <i class="bi bi-mortarboard"></i> Данные об образовании
                         </a>
                     </li>
                     <li class="nav-item">

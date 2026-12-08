@@ -4,7 +4,7 @@ body {
 /* Улучшенные таблицы */
 .table {
     margin-bottom: 0;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
 }
 
 .table thead th {
@@ -16,10 +16,6 @@ body {
 
 .table tbody tr:hover {
     background-color: #f8f9fa;
-}
-
-.table td {
-    vertical-align: middle;
 }
 
 /* Карточки */
