@@ -1,0 +1,230 @@
+{% extends 'main/MainMenu.html' %}
+{% block title %}ООО "Профресурс" - Данные об образовании{% endblock %}
+
+{% block content %}
+<div class="dual-column-layout">
+    <!-- Левая колонка - таблица -->
+    <div class="col-table">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-mortarboard"></i> Данные об образовании</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="diploma-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Слушатель</th>
+                                <th>ИНН</th>
+                                <th>Тип образования</th>
+                                <th>Номер диплома</th>
+                                <th>Образовательная организация</th>
+                                <th>Год окончания</th>
+                                <th width="50"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for диплом in дипломы %}
+                            <tr>
+                                <td>{{ диплом.Слушатель.Фамилия }} {{ диплом.Слушатель.Имя }} {{ диплом.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                                <td>{{ диплом.Слушатель.ИНН|default:"-" }}</td>
+                                <td>
+                                    {% if диплом.Тип_образования == 'высшее' %}
+                                        <span class="badge bg-info">Высшее</span>
+                                    {% elif диплом.Тип_образования == 'среднее_проф' %}
+                                        <span class="badge bg-warning">Среднее профессиональное</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ диплом.Номер_диплома|default:"-" }}</td>
+                                <td><small>{{ диплом.Образовательная_организация|default:"-" }}</small></td>
+                                <td>{{ диплом.Год_окончания|default:"-" }}</td>
+                                <td>
+                                    <form action="{% url 'delete_diploma' диплом.id %}" method="post" class="delete-form-inline" onsubmit="return confirm('Удалить запись о дипломе?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox empty-icon"></i>
+                                    <p class="mt-2">Записи об образовании не найдены</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка - форма добавления -->
+    <div class="col-form">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-mortarboard-fill"></i> Добавить данные об образовании</h5>
+            </div>
+            <div class="card-body">
+                <form class="account-form" method="post" action="{% url 'diploma_list' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="listener-input" class="form-label">Слушатель <span class="text-danger">*</span></label>
+                        <div class="custom-select-wrapper">
+                            <input type="text" name="Слушатель" id="listener-input" class="form-control" placeholder="Поиск..." autocomplete="off">
+                            <input type="hidden" name="Слушатель_id" id="listener-select">
+                            <div class="custom-dropdown" id="listener-dropdown" style="display:none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="type-select" class="form-label">Тип образования <span class="text-danger">*</span></label>
+                        <select name="Тип_образования" id="type-select" class="form-select" required>
+                            <option value="">-- Выберите --</option>
+                            <option value="высшее">Высшее</option>
+                            <option value="среднее_проф">Среднее профессиональное</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="diploma-number" class="form-label">Номер диплома</label>
+                        <input type="text" name="Номер_диплома" id="diploma-number" class="form-control w-100" placeholder="123456">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="org-name" class="form-label">Образовательная организация</label>
+                        <input type="text" name="Образовательная_организация" id="org-name" class="form-control w-100" placeholder="Название университета/колледжа">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="graduation-year" class="form-label">Год окончания обучения</label>
+                        <input type="number" name="Год_окончания" id="graduation-year" class="form-control w-100" placeholder="2024" min="1900" max="2100">
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-plus-circle"></i> Добавить образование
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const listenerInput = document.getElementById('listener-input');
+    const listenerSelect = document.getElementById('listener-select');
+    const listenerDropdown = document.getElementById('listener-dropdown');
+
+    const dropdownData = {
+        listener: { input: listenerInput, select: listenerSelect, dropdown: listenerDropdown, items: [], elements: [] },
+    };
+
+    function openDropdown(name) {
+        const dd = dropdownData[name];
+        if (dd.items.length === 0) return;
+        closeAllDropdowns(name);
+        dd.dropdown.style.display = 'block';
+        dd.elements.forEach(el => el.style.display = '');
+    }
+
+    function closeDropdown(name) {
+        dropdownData[name].dropdown.style.display = 'none';
+    }
+
+    function closeAllDropdowns(except = null) {
+        Object.keys(dropdownData).forEach(name => {
+            if (name !== except) {
+                dropdownData[name].dropdown.style.display = 'none';
+            }
+        });
+    }
+
+    function filterDropdown(name) {
+        const dd = dropdownData[name];
+        const filter = dd.input.value.toLowerCase();
+        dd.elements.forEach((el, index) => {
+            if (filter === '' || dd.items[index].label.toLowerCase().includes(filter)) {
+                el.style.display = '';
+            } else {
+                el.style.display = 'none';
+            }
+        });
+    }
+
+    function populateDropdown(name, items, labelKey = 'Название') {
+        const dd = dropdownData[name];
+        dd.items = items.map(item => ({
+            id: item.id,
+            label: item[labelKey] || item.name
+        }));
+        dd.dropdown.innerHTML = '';
+        dd.elements = [];
+        dd.items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-item';
+            div.textContent = item.label;
+            div.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                dd.input.value = item.label;
+                dd.select.value = item.id;
+                dd.dropdown.style.display = 'none';
+            });
+            dd.dropdown.appendChild(div);
+            dd.elements.push(div);
+        });
+    }
+
+    function loadAllData() {
+        const listeners = {{ слушатели_json|safe }};
+        const formattedListeners = listeners.map(item => {
+            const birthDate = item.Дата_рождения ? new Date(item.Дата_рождения).toLocaleDateString('ru-RU') : '';
+            const otchestvo = item.Отчество || '';
+            const namePart = otchestvo ? ` ${otchestvo}` : '';
+            return {
+                id: item.id,
+                Название: `${item.Фамилия} ${item.Имя}${namePart} (${birthDate}, ИНН: ${item.ИНН || '-'})`
+            };
+        });
+        populateDropdown('listener', formattedListeners, 'Название');
+    }
+    loadAllData();
+
+    Object.keys(dropdownData).forEach(name => {
+        const dd = dropdownData[name];
+        dd.input.addEventListener('mousedown', () => {
+            if (dd.dropdown.style.display === 'block') {
+                closeDropdown(name);
+            } else {
+                openDropdown(name);
+            }
+        });
+        dd.input.addEventListener('input', () => {
+            if (dd.items.length > 0 && dd.dropdown.style.display === 'block') {
+                filterDropdown(name);
+            }
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-select-wrapper')) {
+            closeAllDropdowns();
+        }
+    });
+
+    const form = document.querySelector('.account-form');
+    form.addEventListener('submit', function(e) {
+        const errors = [];
+        if (!listenerSelect.value) errors.push('Выберите слушателя');
+        if (!document.getElementById('type-select').value) errors.push('Выберите тип образования');
+        if (errors.length > 0) {
+            e.preventDefault();
+            alert('Необходимо заполнить:\n' + errors.join('\n'));
+        }
+    });
+});
+</script>
+{% endblock %}
