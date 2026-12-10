@@ -140,57 +140,6 @@ def export_organisations_XLSX(request):
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
 
 
-def import_organisations_XLSX(request):
-    organisations_count = Организации.objects.all().count()
-    organisation_links_count = Человек_организация.objects.all().count()
-    
-    if request.method == "POST" and request.FILES.get("excel_file"):
-        try:
-            file = request.FILES["excel_file"]
-            wb = openpyxl.load_workbook(file)
-            ws = wb.active
-            
-            rows = list(ws.iter_rows(min_row=2, values_only=True))
-            for row in rows:
-                сотрудник_str, должность, название_организации, инн_организации, огрн, телефон, email = row[:7]
-                
-                if "(ИНН:" not in сотрудник_str:
-                    continue
-                
-                фио, инн = сотрудник_str.split("(ИНН:")
-                фио_parts = фио.strip().split()
-                фамилия = фио_parts[0]
-                имя = фио_parts[1] if len(фио_parts) > 1 else ""
-                отчество = фио_parts[2] if len(фио_parts) > 2 else ""
-                инн = инн.strip(") ").strip()
-                
-                слушатель, _ = Слушатели.objects.get_or_create(
-                    ИНН=инн,
-                    defaults={"Фамилия": фамилия, "Имя": имя, "Отчество": отчество},
-                )
-                
-                организация, _ = Организации.objects.get_or_create(
-                    ИНН=инн_организации,
-                    defaults={"Название": название_организации, "ОГРН": огрн, "Телефон": телефон, "Email": email},
-                )
-                
-                Человек_организация.objects.get_or_create(
-                    Слушатель=слушатель,
-                    Организация=организация,
-                    defaults={"Должность": должность}
-                )
-            
-            if organisations_count == Организации.objects.all().count() and organisation_links_count == Человек_организация.objects.all().count():
-                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
-            else:
-                messages.success(request, "Успешно добавлены новые данные.")
-            return redirect("organisation_list")
-        except Exception as e:
-            messages.error(request, f"Ошибка при импорте: {e}")
-    
-    return redirect("organisation_list")
-
-
 def адреса_организаций_view(request):
     if request.method == "POST":
         try:
@@ -244,3 +193,46 @@ def адреса_организаций_view(request):
 def delete_organisation_address(request, id):
     get_object_or_404(Адреса_организаций, id=id).delete()
     return redirect('organisation_addresses')
+
+
+def export_organisation_addresses_XLSX(request):
+    """Экспорт адресов организаций в Excel."""
+    try:
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["Организация", "ИНН", "Регион", "Район", "Населённый пункт", "Улица", "Номер дома", "Почтовый индекс"])
+        
+        for адрес in Адреса_организаций.objects.select_related('Организация', 'Адрес__улица__Населенный_пункт', 'Адрес__Почтовый_индекс'):
+            addr = адрес.Адрес
+            нп = addr.улица.Населенный_пункт
+            район = нп.Район if нп else None
+            регион = нп.Регион if нп else (район.Регион if район else None)
+            индекс = адрес.Адрес.Почтовый_индекс
+            
+            ws.append([
+                адрес.Организация.Название,
+                адрес.Организация.ИНН or "-",
+                регион.Название if регион else "-",
+                район.Название if район else "-",
+                нп.Название if нп else "-",
+                addr.улица.Название.Название if addr.улица else "-",
+                addr.Номер_дома or "-",
+                индекс.Индекс if индекс else "-"
+            ])
+        
+        for col in ws.columns:
+            max_length = max(len(str(cell.value)) if cell.value else 0 for cell in col)
+            ws.column_dimensions[get_column_letter(col[0].column)].width = max_length + 2
+        
+        response = HttpResponse(
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response["Content-Disposition"] = 'attachment; filename="Адреса_организаций.xlsx"'
+        
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        response.write(output.read())
+        return response
+    except Exception as e:
+        return JsonResponse({"error": f"Ошибка при генерации Excel: {str(e)}"}, status=500)

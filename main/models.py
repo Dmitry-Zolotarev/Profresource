@@ -252,6 +252,11 @@ class Человек_группа(models.Model):
     Статус = models.ForeignKey(Статусы, on_delete=models.CASCADE, null=False, default="")
     Дата_зачисления = models.DateField(blank=True, null=True)
     Дата_отчисления = models.DateField(blank=True, null=True)
+    Результат_теста = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Процент прохождения теста (0-100)"
+    )
     
     def __str__(self):
         return f"{self.Слушатель} - {self.Группа}"

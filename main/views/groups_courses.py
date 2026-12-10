@@ -7,9 +7,16 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.db.models import Q
 from openpyxl import Workbook
+from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 from io import BytesIO
 import json
+import openpyxl
+from datetime import datetime
+from docx import Document
+from docx.shared import Pt, Inches, Mm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.section import WD_ORIENT
 
 from ..models import Группы, Курсы, Типы_курсов, Слушатели, Человек_группа, Статусы, Месяцы, Материалы_курсов
 from ..forms import ГруппаForm
@@ -45,7 +52,15 @@ def группы_view(request):
     return render(request, 'main/GroupList.html', {
         'курсы': Курсы.objects.all(),
         'слушатели': Слушатели.objects.all(),
+        'слушатели_json': json.dumps(
+            list(Слушатели.objects.all().values('id', 'Фамилия', 'Имя', 'Отчество', 'ИНН')),
+            ensure_ascii=False
+        ),
         'группы': Группы.objects.all(),
+        'группы_json': json.dumps(
+            [{'id': г.id, 'Название': f"{г.Курс.Название}"} for г in Группы.objects.all().select_related('Курс')],
+            ensure_ascii=False
+        ),
         'Человек_группа': Человек_группа.objects.all(),
         'статусы': Статусы.objects.all(),
         'форма_группы': ГруппаForm(),
@@ -164,3 +179,325 @@ def export_courses_XLSX(request):
         return response
     except Exception as e:
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
+
+
+def save_test_result(request):
+    """Сохранение результата теста через AJAX."""
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            link_id = data.get('link_id')
+            result = data.get('result')
+            
+            if not link_id:
+                return JsonResponse({"error": "Не указан link_id"}, status=400)
+            
+            if result is not None:
+                try:
+                    result = int(result)
+                    if result < 0 or result > 100:
+                        return JsonResponse({"error": "Результат должен быть от 0 до 100"}, status=400)
+                except (ValueError, TypeError):
+                    return JsonResponse({"error": "Некорректное значение результата"}, status=400)
+            
+            linking = get_object_or_404(Человек_группа, id=link_id)
+            linking.Результат_теста = result
+            linking.save()
+            
+            return JsonResponse({"success": True})
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)
+    
+    return JsonResponse({"error": "Метод не разрешён"}, status=405)
+
+
+def generate_training_record(request):
+    """Генерация ведомости электронного обучения."""
+    try:
+        data = json.loads(request.body)
+        group_ids = data.get('ids', [])
+        
+        if not group_ids:
+            return JsonResponse({"error": "Не выбрана группа"}, status=400)
+        
+        doc = Document()
+        
+        # Настройка страницы
+        section = doc.sections[0]
+        section.orientation = WD_ORIENT.LANDSCAPE
+        section.page_width = Inches(11.69)
+        section.page_height = Inches(8.27)
+        section.left_margin = Inches(0.7)
+        section.right_margin = Inches(0.7)
+        section.top_margin = Inches(0.8)
+        section.bottom_margin = Inches(0.8)
+        
+        # Настройка шрифта по умолчанию
+        style = doc.styles['Normal']
+        font = style.font
+        font.name = 'Times New Roman'
+        font.size = Pt(12)
+        
+        # Шапка документа
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run('Автономная некоммерческая организация дополнительного профессионального образования')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run('«Сибирская академия профессионального обучения»')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        run.bold = True
+        
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run('Ведомость электронного обучения')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(14)
+        run.bold = True
+        
+        # Данные группы (для первой группы)
+        группа = Группы.objects.select_related('Курс', 'Курс__Тип').get(id=group_ids[0])
+        
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run(f'Группа №{группа.id}')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        # Дата и время
+        now = datetime.now()
+        date_str = now.strftime('%d %B %Y г. %H:%M')
+        # Русская локализация для месяцев
+        months_ru = {
+            'January': 'января', 'February': 'февраля', 'March': 'марта',
+            'April': 'апреля', 'May': 'мая', 'June': 'июня',
+            'July': 'июля', 'August': 'августа', 'September': 'сентября',
+            'October': 'октября', 'November': 'ноября', 'December': 'декабря'
+        }
+        date_parts = date_str.split()
+        if len(date_parts) >= 3:
+            month_en = date_parts[1]
+            month_ru = months_ru.get(month_en, month_en)
+            date_str = f'{date_parts[0]} {month_ru} {date_parts[2]} {date_parts[3]}'
+        
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        run = p.add_run(date_str)
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        # Организация и программа
+        p = doc.add_paragraph()
+        run = p.add_run(f'Организация: {группа.Курс.Название}')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        p = doc.add_paragraph()
+        run = p.add_run(f'Программа: {группа.Курс.Тип.Название}')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        # Таблица
+        привязки = Человек_группа.objects.filter(
+            Группа=группа
+        ).select_related('Слушатель', 'Статус')
+        
+        if not привязки.exists():
+            return JsonResponse({"error": "В группе нет слушателей"}, status=400)
+        
+        headers = ['№ п/п', 'ФИО', 'Дата', 'Текущий статус', 'Результат (%)']
+        table = doc.add_table(rows=1, cols=5)
+        table.style = 'Table Grid'
+        
+        # Заголовки таблицы
+        for i, header in enumerate(headers):
+            cell = table.rows[0].cells[i]
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = p.add_run(header)
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+            run.bold = True
+        
+        # Данные таблицы
+        for idx, чел_группа in enumerate(привязки, 1):
+            row = table.add_row().cells
+            слушатель = чел_группа.Слушатель
+            
+            # № п/п
+            p = row[0].paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = p.add_run(str(idx))
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+            
+            # ФИО
+            fio = f'{слушатель.Фамилия} {слушатель.Имя} {слушатель.Отчество or ""}'
+            p = row[1].paragraphs[0]
+            run = p.add_run(fio)
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+            
+            # Дата (дата привязки или текущая)
+            if чел_группа.Дата_зачисления:
+                date_val = чел_группа.Дата_зачисления.strftime('%d %B %Y г. %H:%M')
+                # Русская локализация
+                date_parts = date_val.split()
+                if len(date_parts) >= 3:
+                    month_en = date_parts[1]
+                    month_ru = months_ru.get(month_en, month_en)
+                    date_val = f'{date_parts[0]} {month_ru} {date_parts[2]} {date_parts[3]}'
+            else:
+                date_val = now.strftime('%d %B %Y г. %H:%M')
+                date_parts = date_val.split()
+                if len(date_parts) >= 3:
+                    month_en = date_parts[1]
+                    month_ru = months_ru.get(month_en, month_en)
+                    date_val = f'{date_parts[0]} {month_ru} {date_parts[2]} {date_parts[3]}'
+            
+            p = row[2].paragraphs[0]
+            run = p.add_run(date_val)
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+            
+            # Текущий статус
+            p = row[3].paragraphs[0]
+            run = p.add_run(чел_группа.Статус.Название)
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+            
+            # Результат (%) 
+            result_val = чел_группа.Результат_теста if чел_группа.Результат_теста is not None else '-'
+            p = row[4].paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = p.add_run(str(result_val))
+            run.font.name = 'Times New Roman'
+            run.font.size = Pt(10)
+        
+        # Подвал - куратор
+        doc.add_paragraph()  # Отступ
+        p = doc.add_paragraph()
+        run = p.add_run('Куратор обучения _________________ / _________________')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+        
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run('Подпись                                              ФИО')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(10)
+        
+        # Сохранение в BytesIO
+        buf = BytesIO()
+        doc.save(buf)
+        buf.seek(0)
+        
+        response = HttpResponse(
+            buf.read(),
+            content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        )
+        response['Content-Disposition'] = 'attachment; filename="Ведомость_электронного_обучения.docx"'
+        return response
+        
+    except Exception as e:
+        return JsonResponse({"success": False, "message": str(e)}, status=500)
+
+
+def import_groups_XLSX(request):
+    """Импорт групп и привязок из Excel."""
+    groups_count = Группы.objects.all().count()
+    group_links_count = Человек_группа.objects.all().count()
+    
+    if request.method == "POST" and request.FILES.get("excel_file"):
+        try:
+            file = request.FILES["excel_file"]
+            wb = openpyxl.load_workbook(file)
+            ws = wb.active
+            
+            rows = list(ws.iter_rows(min_row=2, values_only=True))
+            for row in rows:
+                слушатель, статус, группа_id, курс, тип_курса = row[:5]
+                
+                if "(ИНН:" not in слушатель:
+                    continue
+                
+                фио, инн = слушатель.split("(ИНН:")
+                фио_parts = фио.strip().split()
+                фамилия = фио_parts[0]
+                имя = фио_parts[1] if len(фио_parts) > 1 else ""
+                отчество = фио_parts[2] if len(фио_parts) > 2 else ""
+                инн = инн.strip(") ").strip()
+                
+                курс_obj = Курсы.objects.filter(Название=курс).first()
+                статус_obj = Статусы.objects.filter(Название=статус).first()
+                
+                if not курс_obj or not статус_obj:
+                    continue
+                
+                слушатель_obj, _ = Слушатели.objects.get_or_create(
+                    ИНН=инн,
+                    defaults={
+                        "Фамилия": фамилия,
+                        "Имя": имя,
+                        "Отчество": отчество,
+                    },
+                )
+                
+                группа, _ = Группы.objects.get_or_create(
+                    id=группа_id,
+                    defaults={"Курс": курс_obj},
+                )
+                
+                Человек_группа.objects.get_or_create(
+                    Слушатель=слушатель_obj,
+                    Группа=группа,
+                    Статус=статус_obj
+                )
+            
+            if groups_count == Группы.objects.all().count() and group_links_count == Человек_группа.objects.all().count():
+                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
+            else:
+                messages.success(request, "Успешно добавлены новые данные.")
+            return redirect("group_list")
+        except Exception as e:
+            return JsonResponse({"error": f"Ошибка при импорте из Excel: {str(e)}"}, status=400)
+    
+    return redirect("group_list")
+
+
+def import_courses_XLSX(request):
+    """Импорт курсов из Excel."""
+    courses_count = Курсы.objects.all().count()
+    
+    if request.method == 'POST' and request.FILES.get('excel_file'):
+        excel_file = request.FILES['excel_file']
+        try:
+            wb = openpyxl.load_workbook(excel_file)
+            sheet = wb.active
+            
+            for row in sheet.iter_rows(min_row=2, values_only=True):
+                название, тип, число_часов = row[:3]
+                тип_obj = Типы_курсов.objects.filter(Название__iexact=тип).first()
+                
+                if Курсы.objects.filter(Название=название, Тип=тип_obj).exists():
+                    continue
+                
+                if название and тип_obj and число_часов:
+                    Курсы.objects.create(
+                        Название=название,
+                        Тип=тип_obj,
+                        Объём_часов=число_часов
+                    )
+            
+            if courses_count == Курсы.objects.all().count():
+                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
+            else:
+                messages.success(request, "Успешно добавлены новые данные.")
+        except Exception as e:
+            messages.error(request, f"Ошибка при открытии таблицы Excel: {e}")
+    
+    return redirect('course_list')

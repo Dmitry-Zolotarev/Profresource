@@ -55,15 +55,8 @@
                 </div>
             </div>
             <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
-                <form id="import-form-groups" action="{% url 'import_groups_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-                    {% csrf_token %}
-                    <input id="file-input-groups" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
-                </form>
                 <button type="button" class="btn btn-outline-success" onclick="exportGroupsToExcel()">
-                    <i class="bi bi-file-earmark-excel"></i> Excel
-                </button>
-                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input-groups').click();">
-                    <i class="bi bi-upload"></i> Импорт Excel
+                    <i class="bi bi-file-earmark-excel"></i> Сохранить в Excel
                 </button>
                 <div class="vr"></div>
                 <button type="button" class="btn btn-outline-info" onclick="generateTrainingRecord()">
@@ -115,84 +108,104 @@
 </div>
 
 <!-- Секция: Привязка слушателей -->
-<div class="card mt-4">
-    <div class="card-header d-flex justify-content-between align-items-center bg-info text-white">
-        <h5 class="mb-0"><i class="bi bi-link-45deg"></i> Привязка слушателей к группам</h5>
-        <input type="text" placeholder="Поиск..." id="FilterLinking" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterLinkingTable()">
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped" id="group-linking-table">
-                <thead class="table-light">
-                    <tr>
-                        <th>Слушатель</th>
-                        <th>ИНН</th>
-                        <th>Группа</th>
-                        <th>Курс</th>
-                        <th>Статус</th>
-                        <th width="50"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for чел_группа in Человек_группа %}
-                    <tr>
-                        <td>{{ чел_группа.Слушатель.Фамилия }} {{ чел_группа.Слушатель.Имя }} {{ чел_группа.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
-                        <td>{{ чел_группа.Слушатель.ИНН|default:"-" }}</td>
-                        <td>№{{ чел_группа.Группа.id }}</td>
-                        <td>{{ чел_группа.Группа.Курс.Название }}</td>
-                        <td><span class="badge badge-status {% if чел_группа.Статус_id == 1 %}bg-success{% else %}bg-secondary{% endif %}">{{ чел_группа.Статус.Название }}</span></td>
-                        <td>
-                            <form action="{% url 'delete_group_linking' чел_группа.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить привязку?');">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
-                            <p class="mt-2">Привязки не найдены</p>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<div class="dual-column-layout mt-4">
+    <div class="col-table">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-link-45deg"></i> Привязка слушателей к группам</h5>
+                <input type="text" placeholder="Поиск..." id="FilterLinking" class="form-control form-control-sm" style="width: 200px;" onkeyup="filterLinkingTable()">
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="group-linking-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Слушатель</th>
+                                <th>ИНН</th>
+                                <th>Группа</th>
+                                <th>Курс</th>
+                                <th>Статус</th>
+                                <th>Результат теста</th>
+                                <th width="50"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for чел_группа in Человек_группа %}
+                            <tr>
+                                <td>{{ чел_группа.Слушатель.Фамилия }} {{ чел_группа.Слушатель.Имя }} {{ чел_группа.Слушатель.Отчество|default_if_none:""|slice:"1" }}.</td>
+                                <td>{{ чел_группа.Слушатель.ИНН|default:"-" }}</td>
+                                <td>№{{ чел_группа.Группа.id }}</td>
+                                <td>{{ чел_группа.Группа.Курс.Название }}</td>
+                                <td><span class="badge badge-status {% if чел_группа.Статус_id == 1 %}bg-success{% else %}bg-secondary{% endif %}">{{ чел_группа.Статус.Название }}</span></td>
+                                <td>
+                                    {% if чел_группа.Результат_теста is not None %}
+                                        <span class="badge {% if чел_группа.Результат_теста >= 60 %}bg-success{% else %}bg-danger{% endif %}">
+                                            <a>{{ чел_группа.Результат_теста }}%</a><!--Не убирать тег a-->
+                                        </span>
+                                    {% else %}
+                                        <input type="number" 
+                                               class="form-control form-control-sm test-result-input" 
+                                               data-link-id="{{ чел_группа.id }}" 
+                                               min="0" 
+                                               max="100" 
+                                               placeholder="0-100"
+                                               style="width: 80px;">
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form action="{% url 'delete_group_linking' чел_группа.id %}" method="post" style="display:inline;" onsubmit="return confirm('Удалить привязку?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">Привязки не найдены</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="card-footer">
-        <h6 class="mb-3"><i class="bi bi-plus-link"></i> Добавить привязку</h6>
-        <form class="account-form" method="post" action="{% url 'group_list' %}" style="max-width: 100%;">
-            {% csrf_token %}
-            <div class="row">
-                <div class="col-md-5 mb-3">
-                    <label for="linking-listener" class="form-label">Слушатель</label>
-                    <input type="text" class="form-control autocomplete-input" id="linking-listener-search" placeholder="Начните вводить ФИО или ИНН..." data-autocomplete-url="{% url 'search_listeners_ajax' %}" data-min-chars="2">
-                    <select name="Слушатель" id="linking-listener" class="form-select autocomplete-select" required>
-                        <option value="">-- Выберите --</option>
-                        {% for слушатель in слушатели %}
-                        <option value="{{ слушатель.id }}">{{ слушатель.Фамилия }} {{ слушатель.Имя }} {{ слушатель.Отчество|default_if_none:""|slice:"1" }}. (ИНН: {{ слушатель.ИНН|default:"-" }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-5 mb-3">
-                    <label for="linking-group" class="form-label">Группа</label>
-                    <select name="Группа" id="linking-group" class="form-select" required>
-                        <option value="">-- Выберите --</option>
-                        {% for группа in группы %}
-                        <option value="{{ группа.id }}">№{{ группа.id }} ({{ группа.Курс.Название }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2 mb-3 d-flex align-items-end">
+
+    <div class="col-form">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-plus-link"></i> Добавить привязку</h5>
+            </div>
+            <div class="card-body">
+                <form class="account-form" method="post" action="{% url 'group_list' %}" style="max-width: 100%;">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="linking-listener-input" class="form-label">Слушатель</label>
+                        <div class="custom-select-wrapper">
+                            <input type="text" name="Слушатель" id="linking-listener-input" class="form-control" placeholder="Поиск..." autocomplete="off">
+                            <input type="hidden" name="Слушатель" id="linking-listener" required>
+                            <div class="custom-dropdown" id="linking-listener-dropdown" style="display:none;"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="linking-group-input" class="form-label">Группа</label>
+                        <div class="custom-select-wrapper">
+                            <input type="text" name="Группа" id="linking-group-input" class="form-control" placeholder="Поиск..." autocomplete="off">
+                            <input type="hidden" name="Группа" id="linking-group" required>
+                            <div class="custom-dropdown" id="linking-group-dropdown" style="display:none;"></div>
+                        </div>
+                    </div>
                     <button type="submit" name="submit_привязка" class="btn btn-info w-100">
                         <i class="bi bi-link"></i> Привязать
                     </button>
-                </div>
+                </form>
             </div>
-        </form>
+        </div>
     </div>
 </div>
 
@@ -232,7 +245,7 @@ function exportGroupsToExcel() {
             if (id) selectedIds.push(id);
         });
         if (selectedIds.length === 0) {
-            alert("Нет данных для сохранения!");
+            showToast("Нет данных для сохранения!", "warning", 3000);
             return;
         }
     }
@@ -258,8 +271,48 @@ function exportGroupsToExcel() {
         a.remove();
         window.URL.revokeObjectURL(url);
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 }
+
+function saveTestResult(linkId, result) {
+    fetch("{% url 'save_test_result' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({ link_id: linkId, result: result })
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Ошибка при сохранении!');
+        return res.json();
+    })
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            showToast(data.error || "Ошибка при сохранении!", "error", 3000);
+        }
+    })
+    .catch(err => showToast(err, "error", 3000));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.test-result-input').forEach(input => {
+        input.addEventListener('change', function() {
+            const linkId = this.dataset.linkId;
+            const result = this.value ? parseInt(this.value) : null;
+            if (result !== null && (result < 0 || result > 100)) {
+                showToast("Результат должен быть от 0 до 100", "warning", 3000);
+                this.value = '';
+                return;
+            }
+            if (result !== null) {
+                saveTestResult(linkId, result);
+            }
+        });
+    });
+});
 
 function generateTrainingRecord() {
     const selectedIds = [];
@@ -273,11 +326,11 @@ function generateTrainingRecord() {
             if (id) selectedIds.push(id);
         });
         if (selectedIds.length === 0) {
-            alert("Нет данных для генерации!");
+            showToast("Ни одна группа не выбрана!", "warning", 3000);
             return;
         }
     }
-    fetch("{% url 'training_record' %}", {
+    fetch("{% url 'generate_training_record' %}", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -285,13 +338,16 @@ function generateTrainingRecord() {
         },
         body: JSON.stringify({ ids: selectedIds })
     })
-    .then(res => {
-        if (!res.ok) throw new Error('Ошибка при генерации!');
-        return res.blob();
-    })
-    .then(blob => {
+    .then(async res => {
+        const contentType = res.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+            const data = await res.json();
+            showToast(data.message || "Ошибка при генерации!", "error", 3000);
+            return;
+        }
+        const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
+        const a = document.createElement("a");
         a.href = url;
         a.download = "Ведомость_электронного_обучения.docx";
         document.body.appendChild(a);
@@ -299,7 +355,7 @@ function generateTrainingRecord() {
         a.remove();
         window.URL.revokeObjectURL(url);
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 }
 
 function generateOrder(type) {
@@ -308,8 +364,12 @@ function generateOrder(type) {
         const id = checkbox.closest('tr').dataset.id;
         if (id) selectedIds.push(id);
     });
+    if (selectedIds.length === 0) {
+        showToast("Ни одна группа не выбрана!", "warning", 3000);
+        return;
+    }
     if (selectedIds.length !== 1) {
-        alert("Выберите одну группу.");
+        showToast("Выберите одну группу.", "warning", 3000);
         return;
     }
     fetch("{% url 'order' %}", {
@@ -324,7 +384,7 @@ function generateOrder(type) {
         const contentType = res.headers.get("content-type");
         if (contentType && contentType.includes("application/json")) {
             const data = await res.json();
-            alert(data.message || "Ошибка при создании приказа.");
+            showToast(data.message || "Ошибка при создании приказа.", "error", 3000);
             return;
         }
         const blob = await res.blob();
@@ -336,8 +396,150 @@ function generateOrder(type) {
         a.click();
         a.remove();
         window.URL.revokeObjectURL(url);
+        location.reload();
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 }
+
+// Dropdown для слушателя при привязке
+function initListenerDropdown() {
+    const listenerInput = document.getElementById('linking-listener-input');
+    const listenerSelect = document.getElementById('linking-listener');
+    if (!listenerInput || !listenerSelect) return;
+
+    const listeners = {{ слушатели_json|safe }};
+    let dropdown = document.getElementById('linking-listener-dropdown');
+    if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.id = 'linking-listener-dropdown';
+        dropdown.style.cssText = 'position:absolute;z-index:1000;background:white;border:1px solid #dee2e6;border-radius:0.375rem;max-height:200px;overflow-y:auto;display:none;width:100%;';
+        listenerInput.parentNode.style.position = 'relative';
+        listenerInput.parentNode.appendChild(dropdown);
+    }
+
+    function populateDropdown(filter = '') {
+        dropdown.innerHTML = '';
+        const lowerFilter = filter.toLowerCase();
+        const filtered = listeners.filter(l => !filter || 
+            (l.Фамилия + ' ' + l.Имя + ' ' + (l.Отчество || '') + ' ' + (l.ИНН || '')).toLowerCase().includes(lowerFilter));
+        
+        if (filtered.length === 0) {
+            dropdown.style.display = 'none';
+            return;
+        }
+
+        filtered.slice(0, 50).forEach(l => {
+            const otchestvo = l.Отчество || '';
+            const namePart = otchestvo ? ` ${otchestvo[0]}.` : '';
+            const label = `${l.Фамилия} ${l.Имя}${namePart} (ИНН: ${l.ИНН || '-'})`;
+            const div = document.createElement('div');
+            div.style.cssText = 'padding:0.5rem;cursor:pointer;border-bottom:1px solid #eee;font-size:0.9rem;';
+            div.textContent = label;
+            div.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                listenerInput.value = label;
+                listenerSelect.value = l.id;
+                dropdown.style.display = 'none';
+            });
+            dropdown.appendChild(div);
+        });
+        dropdown.style.display = 'block';
+    }
+
+    listenerInput.addEventListener('input', function() {
+        populateDropdown(this.value.trim());
+    });
+
+    listenerInput.addEventListener('mousedown', function() {
+        if (dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        } else {
+            populateDropdown(this.value.trim());
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#linking-listener-input') && !e.target.closest('#linking-listener-dropdown')) {
+            dropdown.style.display = 'none';
+        }
+    });
+}
+
+// Dropdown для группы при привязке
+function initGroupDropdown() {
+    const groupInput = document.getElementById('linking-group-input');
+    const groupSelect = document.getElementById('linking-group');
+    if (!groupInput || !groupSelect) return;
+
+    const groups = {{ группы_json|safe }};
+    let dropdown = document.getElementById('linking-group-dropdown');
+    if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.id = 'linking-group-dropdown';
+        dropdown.style.cssText = 'position:absolute;z-index:1000;background:white;border:1px solid #dee2e6;border-radius:0.375rem;max-height:200px;overflow-y:auto;display:none;width:100%;';
+        groupInput.parentNode.style.position = 'relative';
+        groupInput.parentNode.appendChild(dropdown);
+    }
+
+    function populateDropdown(filter = '') {
+        dropdown.innerHTML = '';
+        const lowerFilter = filter.toLowerCase();
+        const filtered = groups.filter(g => !filter || g.Название.toLowerCase().includes(lowerFilter));
+        
+        if (filtered.length === 0) {
+            dropdown.style.display = 'none';
+            return;
+        }
+
+        filtered.slice(0, 50).forEach(g => {
+            const div = document.createElement('div');
+            div.style.cssText = 'padding:0.5rem;cursor:pointer;border-bottom:1px solid #eee;font-size:0.9rem;';
+            div.textContent = `№${g.id} (${g.Название})`;
+            div.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                groupInput.value = `№${g.id} (${g.Название})`;
+                groupSelect.value = g.id;
+                dropdown.style.display = 'none';
+            });
+            dropdown.appendChild(div);
+        });
+        dropdown.style.display = 'block';
+    }
+
+    groupInput.addEventListener('input', function() {
+        populateDropdown(this.value.trim());
+    });
+
+    groupInput.addEventListener('mousedown', function() {
+        if (dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        } else {
+            populateDropdown(this.value.trim());
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#linking-group-input') && !e.target.closest('#linking-group-dropdown')) {
+            dropdown.style.display = 'none';
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initListenerDropdown();
+    initGroupDropdown();
+
+    // Валидация формы привязки
+    const linkingForm = document.querySelector('form[action*="group_list"]');
+    if (linkingForm) {
+        linkingForm.addEventListener('submit', function(e) {
+            if (!document.getElementById('linking-listener').value || !document.getElementById('linking-group').value) {
+                e.preventDefault();
+                showToast('Выберите слушателя и группу', "warning", 3000);
+                return;
+            }
+        });
+    }
+});
 </script>
 {% endblock %}

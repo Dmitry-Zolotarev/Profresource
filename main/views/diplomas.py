@@ -4,8 +4,11 @@ Views для управления дипломами слушателей.
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.db.utils import IntegrityError
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+from io import BytesIO
 import json
 
 from ..models import Слушатели, Дипломы_слушателей
@@ -75,3 +78,40 @@ def delete_diploma(request, id):
     obj.delete()
     messages.success(request, "Запись о дипломе удалена.")
     return redirect('diploma_list')
+
+
+def export_diplomas_XLSX(request):
+    """Экспорт данных об образовании в Excel."""
+    try:
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["Слушатель", "ИНН", "Тип образования", "Серия диплома", "Номер диплома", "Учебное заведение", "Год окончания"])
+        
+        for диплом in Дипломы_слушателей.objects.select_related('Слушатель'):
+            тип = {'высшее': 'Высшее', 'среднее_проф': 'Среднее профессиональное'}.get(диплом.Тип_образования, диплом.Тип_образования)
+            ws.append([
+                f"{диплом.Слушатель.Фамилия} {диплом.Слушатель.Имя} {диплом.Слушатель.Отчество or ''}",
+                диплом.Слушатель.ИНН or "-",
+                тип,
+                диплом.Серия_диплома or "-",
+                диплом.Номер_диплома or "-",
+                диплом.Образовательная_организация or "-",
+                диплом.Год_окончания or "-"
+            ])
+        
+        for col in ws.columns:
+            max_length = max(len(str(cell.value)) if cell.value else 0 for cell in col)
+            ws.column_dimensions[get_column_letter(col[0].column)].width = max_length + 2
+        
+        response = HttpResponse(
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response["Content-Disposition"] = 'attachment; filename="Дипломы.xlsx"'
+        
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        response.write(output.read())
+        return response
+    except Exception as e:
+        return JsonResponse({"error": f"Ошибка при генерации Excel: {str(e)}"}, status=500)

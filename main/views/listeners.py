@@ -144,63 +144,6 @@ def export_listeners_XLSX(request):
         return JsonResponse({"error": f"Ошибка при генерации Excel: {str(e)}"}, status=500)
 
 
-def import_listeners_XLSX(request):
-    """Импорт слушателей из Excel."""
-    listeners_count = Слушатели.objects.all().count()
-    
-    if request.method == 'POST' and request.FILES.get('excel_file'):
-        excel_file = request.FILES['excel_file']
-        try:
-            wb = openpyxl.load_workbook(excel_file)
-            sheet = wb.active
-            
-            for row in sheet.iter_rows(min_row=2, values_only=True):
-                фамилия, имя, отчество, дата_рождения, пол, гражданство, серия, номер_паспорта, инн, снилс, телефон, email = row[:12]
-                
-                пол_obj = Пол.objects.filter(Название__iexact=пол).first() if пол else None
-                гражданство_obj = Страны.objects.filter(Краткое_название__iexact=гражданство).first() if гражданство else None
-                
-                if isinstance(дата_рождения, str):
-                    try:
-                        дата_рождения = datetime.strptime(дата_рождения, '%d.%m.%Y').date()
-                    except ValueError:
-                        continue
-                
-                if Слушатели.objects.filter(
-                    Фамилия=фамилия,
-                    Имя=имя,
-                    Отчество=отчество,
-                    Дата_рождения=дата_рождения,
-                    ИНН=инн
-                ).exists():
-                    continue
-                
-                if фамилия and имя and дата_рождения and пол_obj and гражданство_obj and номер_паспорта and инн:
-                    Слушатели.objects.create(
-                        Фамилия=фамилия,
-                        Имя=имя,
-                        Отчество=отчество or "",
-                        Дата_рождения=дата_рождения,
-                        Пол=пол_obj,
-                        Гражданство=гражданство_obj,
-                        Серия_паспорта=серия or '',
-                        Номер_паспорта=номер_паспорта,
-                        ИНН=инн,
-                        Номер_СНИЛС=снилс or '',
-                        Телефон=телефон or '',
-                        Email=email or ''
-                    )
-            
-            if listeners_count == Слушатели.objects.all().count():
-                messages.warning(request, "Из таблицы Excel не было добавлено новых данных.")
-            else:
-                messages.success(request, f"Успешно добавлены новые данные.")
-        except Exception as e:
-            messages.error(request, f"Ошибка при открытии таблицы Excel: {e}")
-    
-    return redirect('student_list')
-
-
 def адреса_слушателей_view(request):
     if request.method == "POST":
         try:
@@ -258,3 +201,46 @@ def delete_listener_address(request, id):
     obj = get_object_or_404(Адреса_слушателей, id=id)
     obj.delete()
     return redirect('listener_addresses')
+
+
+def export_listener_addresses_XLSX(request):
+    """Экспорт адресов слушателей в Excel."""
+    try:
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["Слушатель", "ИНН", "Регион", "Район", "Населённый пункт", "Улица", "Номер дома", "Почтовый индекс"])
+        
+        for адрес in Адреса_слушателей.objects.select_related('Слушатель', 'Адрес__улица__Населенный_пункт', 'Адрес__Почтовый_индекс'):
+            addr = адрес.Адрес
+            нп = addr.улица.Населенный_пункт
+            район = нп.Район if нп else None
+            регион = нп.Регион if нп else (район.Регион if район else None)
+            индекс = адрес.Адрес.Почтовый_индекс
+            
+            ws.append([
+                f"{адрес.Слушатель.Фамилия} {адрес.Слушатель.Имя} {адрес.Слушатель.Отчество or ''}",
+                адрес.Слушатель.ИНН or "-",
+                регион.Название if регион else "-",
+                район.Название if район else "-",
+                нп.Название if нп else "-",
+                addr.улица.Название.Название if addr.улица else "-",
+                addr.Номер_дома or "-",
+                индекс.Индекс if индекс else "-"
+            ])
+        
+        for col in ws.columns:
+            max_length = max(len(str(cell.value)) if cell.value else 0 for cell in col)
+            ws.column_dimensions[get_column_letter(col[0].column)].width = max_length + 2
+        
+        response = HttpResponse(
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response["Content-Disposition"] = 'attachment; filename="Адреса_слушателей.xlsx"'
+        
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        response.write(output.read())
+        return response
+    except Exception as e:
+        return JsonResponse({"error": f"Ошибка при генерации Excel: {str(e)}"}, status=500)

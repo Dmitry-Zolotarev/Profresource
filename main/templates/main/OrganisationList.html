@@ -61,15 +61,8 @@
                 </div>
             </div>
             <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
-                <form id="import-form-orgs" action="{% url 'import_organisations_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-                    {% csrf_token %}
-                    <input id="file-input-orgs" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
-                </form>
                 <button type="button" class="btn btn-outline-success" onclick="exportOrgsToExcel()">
-                    <i class="bi bi-file-earmark-excel"></i> Excel
-                </button>
-                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input-orgs').click();">
-                    <i class="bi bi-upload"></i> Импорт Excel
+                    <i class="bi bi-file-earmark-excel"></i> Сохранить в Excel
                 </button>
                 <div class="vr"></div>
                 <button type="button" class="btn btn-outline-info" id="btn-all-cert">
@@ -318,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         linkingForm.addEventListener('submit', function(e) {
             if (!linkingListenerSelect.value || !linkingOrgSelect.value) {
                 e.preventDefault();
-                alert('Выберите слушателя и организацию');
+                showToast('Выберите слушателя и организацию', "warning", 3000);
                 return;
             }
         });
@@ -359,7 +352,7 @@ function exportOrgsToExcel() {
             if (id) selectedIds.push(id);
         });
         if (selectedIds.length === 0) {
-            alert("Нет данных для сохранения!");
+            showToast("Нет данных для сохранения!", "warning", 3000);
             return;
         }
     }
@@ -385,7 +378,7 @@ function exportOrgsToExcel() {
         a.remove();
         window.URL.revokeObjectURL(url);
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 }
 
 document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
@@ -395,8 +388,12 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
         const id = checkbox.closest('tr').dataset.id;
         if (id) selectedIds.push(id);
     });
+    if (selectedIds.length === 0) {
+        showToast("Ни одна организация не выбрана!", "warning", 3000);
+        return;
+    }
     if (selectedIds.length !== 1) {
-        alert("Выберите одну организацию.");
+        showToast("Выберите одну организацию.", "warning", 3000);
         return;
     }
     fetch("{% url 'generate_certificates_zip' %}", {
@@ -421,7 +418,7 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
         a.remove();
         URL.revokeObjectURL(url);
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 });
 </script>
 {% endblock %}

@@ -48,6 +48,11 @@
                     </table>
                 </div>
             </div>
+            <div class="card-footer">
+                <button type="button" class="btn btn-outline-success" onclick="exportOrganisationAddressesToExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> Сохранить в Excel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -307,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!houseNumber.value.trim()) errors.push('Введите номер дома');
         if (errors.length > 0) {
             e.preventDefault();
-            alert('Необходимо заполнить:\n' + errors.join('\n'));
+            showToast('Необходимо заполнить:\n' + errors.join('\n'), "warning", 4000);
         }
     });
 });
@@ -319,6 +324,31 @@ function filterTable() {
         const text = row.innerText.toLowerCase();
         row.style.display = text.includes(input) ? "" : "none";
     });
+}
+
+function exportOrganisationAddressesToExcel() {
+    fetch("{% url 'export_organisation_addresses_XLSX' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Ошибка!');
+        return res.blob();
+    })
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "Адреса_организаций.xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+    })
+    .catch(err => showToast(err, "error", 3000));
 }
 </script>
 {% endblock %}

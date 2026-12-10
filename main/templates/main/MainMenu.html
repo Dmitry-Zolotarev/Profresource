@@ -11,13 +11,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'main/style.css' %}">
     {% block extra_css %}{% endblock %}
-    {% if messages %}
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            {% for message in messages %}
-                showToast('{{ message|escapejs }}', '{{ message.tags }}', 3000);
-            {% endfor %}
-        });
         function showToast(message, type, delay) {
             const toastContainer = document.getElementById('toast-container');
             if (!toastContainer) return;
@@ -35,8 +29,14 @@
             bsToast.show();
             toast.addEventListener('hidden.bs.toast', () => toast.remove());
         }
+        {% if messages %}
+        document.addEventListener('DOMContentLoaded', function() {
+            {% for message in messages %}
+                showToast('{{ message|escapejs }}', '{{ message.tags }}', 3000);
+            {% endfor %}
+        });
+        {% endif %}
     </script>
-    {% endif %}
 </head>
 <body>
     <!-- Навигация -->
@@ -76,11 +76,6 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'material_list' %}active{% endif %}" href="{% url 'material_list' %}">
-                            <i class="bi bi-file-earmark-text"></i> Материалы
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'organisation_list' %}active{% endif %}" href="{% url 'organisation_list' %}">
                             <i class="bi bi-briefcase"></i> Организации
                         </a>
@@ -106,8 +101,6 @@
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Autocomplete JS -->
-    <script src="{% static 'main/autocomplete.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

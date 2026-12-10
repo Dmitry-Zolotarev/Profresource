@@ -51,15 +51,8 @@
                 </div>
             </div>
             <div class="card-footer d-flex flex-wrap gap-2 justify-content-center">
-                <form id="import-form-courses" action="{% url 'import_courses_XLSX' %}" method="post" enctype="multipart/form-data" style="display: none;">
-                    {% csrf_token %}
-                    <input id="file-input-courses" type="file" name="excel_file" accept=".xlsx" required onchange="this.form.submit();">
-                </form>
                 <button type="button" class="btn btn-outline-success" onclick="exportCoursesToExcel()">
-                    <i class="bi bi-file-earmark-excel"></i> Excel
-                </button>
-                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('file-input-courses').click();">
-                    <i class="bi bi-upload"></i> Импорт Excel
+                    <i class="bi bi-file-earmark-excel"></i> Сохранить в Excel
                 </button>
             </div>
         </div>
@@ -127,7 +120,7 @@ function exportCoursesToExcel() {
             if (id) selectedIds.push(id);
         });
         if (selectedIds.length === 0) {
-            alert("Нет данных для сохранения!");
+            showToast("Нет данных для сохранения!", "warning", 3000);
             return;
         }
     }
@@ -153,7 +146,7 @@ function exportCoursesToExcel() {
         a.remove();
         window.URL.revokeObjectURL(url);
     })
-    .catch(err => alert(err));
+    .catch(err => showToast(err, "error", 3000));
 }
 </script>
 {% endblock %}
