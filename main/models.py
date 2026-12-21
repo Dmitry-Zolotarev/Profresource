@@ -369,3 +369,43 @@ class Адреса_слушателей(models.Model):
     
     def __str__(self):
         return f"{self.Слушатель} - {self.Адрес.full_address()}"
+
+
+ROLE_CHOICES = [
+    ('admin', 'Администратор'),
+    ('methodist', 'Методист'),
+]
+
+STATUS_CHOICES = [
+    ('pending', 'Ожидает подтверждения'),
+    ('approved', 'Подтверждён'),
+    ('rejected', 'Отклонён'),
+]
+
+
+class Профиль_пользователя(models.Model):
+    user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='profile')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='listener')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='approved')
+    group = models.ForeignKey('Группы', on_delete=models.SET_NULL, null=True, blank=True, related_name='listeners')
+    
+    class Meta:
+        verbose_name = 'Профиль пользователя'
+        verbose_name_plural = 'Профили пользователей'
+    
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} ({self.get_role_display()})"
+    
+    @property
+    def is_admin(self):
+        return self.role == 'admin'
+    
+    @property
+    def is_methodist(self):
+        return self.role == 'methodist'
+    
+
+    
+    @property
+    def is_approved(self):
+        return self.status == 'approved'

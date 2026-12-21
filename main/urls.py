@@ -1,9 +1,19 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path
-from main.views import listeners, groups_courses, organisations, fias_search, diplomas, documents, addresses_ajax
+from main.views import listeners, groups_courses, organisations, fias_search, diplomas, documents, addresses_ajax, auth_views
 
 urlpatterns = [
+    # Аутентификация
+    path('login/', auth_views.login_view, name='login'),
+    path('logout/', auth_views.logout_view, name='logout'),
+    path('register/', auth_views.register_view, name='register'),
+    
+    # Управление пользователями
+    path('admin/users/', auth_views.admin_users_view, name='admin_users'),
+    path('admin/users/create/', auth_views.create_user_view, name='create_user'),
+    path('admin/users/delete/<int:id>/', auth_views.delete_user_view, name='delete_user'),
+    
     # Слушатели
     path('', listeners.слушатели_view, name='student_list'),
     path('delete_listener/<int:id>/', listeners.delete_listener, name='delete_listener'),
@@ -53,6 +63,8 @@ urlpatterns = [
     path('diplomas/', diplomas.дипломы_слушателей_view, name='diploma_list'),
     path('diplomas/export_XLSX/', diplomas.export_diplomas_XLSX, name='export_diplomas_XLSX'),
     path('diplomas/delete/<int:id>/', diplomas.delete_diploma, name='delete_diploma'),
+    
+    # Мои данные (удалено - роль listener убрана)
 ]
 
 if settings.DEBUG:

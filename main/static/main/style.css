@@ -8,7 +8,9 @@ a {
     margin-bottom: 0;
     font-size: 0.8rem;
 }
-
+.container-fluid {
+    font-size: 0.9rem;
+}
 .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;

@@ -1,0 +1,89 @@
+{% extends 'main/MainMenu.html' %}
+{% block title %}Мои данные - Профресурс{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person"></i> Мои данные</h5>
+            </div>
+            <div class="card-body">
+                {% if слушатель %}
+                <table class="table table-sm">
+                    <tr><th>Фамилия</th><td>{{ слушатель.Фамилия }}</td></tr>
+                    <tr><th>Имя</th><td>{{ слушатель.Имя }}</td></tr>
+                    <tr><th>Отчество</th><td>{{ слушатель.Отчество|default:"-" }}</td></tr>
+                    <tr><th>Дата рождения</th><td>{{ слушатель.Дата_рождения|date:"d.m.Y"|default:"-" }}</td></tr>
+                    <tr><th>ИНН</th><td>{{ слушатель.ИНН|default:"-" }}</td></tr>
+                    <tr><th>СНИЛС</th><td>{{ слушатель.Номер_СНИЛС|default:"-" }}</td></tr>
+                    <tr><th>Телефон</th><td>{{ слушатель.Телефон|default:"-" }}</td></tr>
+                    <tr><th>Email</th><td>{{ слушатель.Email|default:"-" }}</td></tr>
+                </table>
+                {% else %}
+                <p class="text-muted">Данные о вас ещё не внесены в систему. Обратитесь к администратору.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-collection"></i> Мои группы и курсы</h5>
+            </div>
+            <div class="card-body">
+                {% if группы %}
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr><th>Группа</th><th>Курс</th><th>Статус</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for чг in группы %}
+                        <tr>
+                            <td>№{{ чг.Группа.id }}</td>
+                            <td>{{ чг.Группа.Курс.Название }}</td>
+                            <td><span class="badge {% if чг.Статус_id == 1 %}bg-success{% else %}bg-secondary{% endif %}">{{ чг.Статус.Название }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted">Вы пока не зачислены ни в одну группу.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> Учебные материалы</h5>
+            </div>
+            <div class="card-body">
+                {% if материалы %}
+                <div class="row">
+                    {% for материал in материалы %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ материал.Название }}</h6>
+                                <p class="card-text text-muted small">{{ материал.Курс.Название }} ({{ материал.Тип.Название }})</p>
+                                <a href="{{ материал.Ссылка_на_материал }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="bi bi-download"></i> Открыть
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">У вас пока нет доступных учебных материалов.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -14,11 +14,12 @@ from openpyxl.utils import get_column_letter
 from io import BytesIO
 from datetime import date, datetime
 from ..models import (
-    Слушатели, Пол, Страны, Человек_группа, Человек_организация,
-    Улицы, Почтовые_индексы, Адреса, Адреса_слушателей
+    Слушатели, Пол, Человек_группа, Человек_организация,
+    Улицы, Почтовые_индексы, Адреса, Адреса_слушателей, Материалы_курсов
 )
 from ..forms import СлушательForm, СлушательSearchForm
 from django.db.utils import IntegrityError
+from ..decorators import require_role, require_admin
 
 
 
@@ -60,18 +61,15 @@ def слушатели_view(request):
     else:
         слушатели = Слушатели.objects.all()
     
-    russia = Страны.objects.get(Краткое_название='Россия')
-    
     return render(request, 'main/ListenerList.html', {
         'слушатели': слушатели,
-        'страны': Страны.objects.all(),
-        'russia_id': russia.id,
         'полы': Пол.objects.all(),
         'форма': СлушательForm(),
         'search_form': search_form,
     })
 
 
+@require_admin
 def delete_listener(request, id):
     """Удаление слушателя с проверкой зависимостей."""
     слушатель = get_object_or_404(Слушатели, id=id)
@@ -100,13 +98,14 @@ def search_listeners_ajax(request):
     return JsonResponse(list(слушатели), safe=False)
 
 
+@require_role('admin')
 def export_listeners_XLSX(request):
     """Экспорт слушателей в Excel."""
     try:
         wb = Workbook()
         ws = wb.active
         ws.append([
-            "Фамилия", "Имя", "Отчество", "Дата рождения", "Пол", "Гражданство",
+            "Фамилия", "Имя", "Отчество", "Дата рождения", "Пол",
             "Серия паспорта", "Номер паспорта", "ИНН", "СНИЛС", "Телефон", "Email"
         ])
         
@@ -117,7 +116,6 @@ def export_listeners_XLSX(request):
                 слушатель.Отчество or "",
                 слушатель.Дата_рождения.strftime("%d.%m.%Y") if слушатель.Дата_рождения else "",
                 слушатель.Пол.Название if слушатель.Пол else "",
-                слушатель.Гражданство.Краткое_название if слушатель.Гражданство else "",
                 слушатель.Серия_паспорта or "",
                 слушатель.Номер_паспорта or "",
                 слушатель.ИНН or "",
@@ -144,6 +142,7 @@ def export_listeners_XLSX(request):
         return JsonResponse({"error": f"Ошибка при генерации Excel: {str(e)}"}, status=500)
 
 
+@require_role('admin')
 def адреса_слушателей_view(request):
     if request.method == "POST":
         try:
@@ -197,12 +196,62 @@ def адреса_слушателей_view(request):
     })
 
 
+@require_role('admin')
 def delete_listener_address(request, id):
     obj = get_object_or_404(Адреса_слушателей, id=id)
     obj.delete()
     return redirect('listener_addresses')
 
 
+def my_data_view(request):
+    """Страница «Мои данные» для слушателя."""
+    if not request.user.is_authenticated:
+        return redirect('login')
+    
+    profile = getattr(request.user, 'profile', None)
+    
+    if not profile or not profile.is_listener:
+        messages.warning(request, 'Доступно только для слушателей.')
+        return redirect('student_list')
+    
+    if not profile.is_approved:
+        messages.warning(request, 'Ваш аккаунт ожидает подтверждения администратором.')
+        return redirect('login')
+    
+    # Ищем слушателя по username (предполагаем, что username = ИНН или фамилия)
+    # Для упрощения — ищем по first_name + last_name
+    слушатель = Слушатели.objects.filter(
+        Фамилия__iexact=request.user.last_name,
+        Имя__iexact=request.user.first_name
+    ).first()
+    
+    # Если не нашли — показываем пустую страницу
+    if not слушатель:
+        слушатель = None
+    
+    # Получаем группы и курсы слушателя
+    группы = []
+    материалы = []
+    if слушатель:
+        группы = list(Человек_группа.objects.filter(
+            Слушатель=слушатель
+        ).select_related('Группа', 'Группа__Курс', 'Статус'))
+        
+        # Материалы курсов, к которым привязан слушатель
+        курс_ids = [чг.Группа.Курс_id for чг in группы]
+        if курс_ids:
+            материалы = list(Материалы_курсов.objects.filter(
+                Курс_id__in=курс_ids
+            ).select_related('Курс', 'Тип'))
+    
+    return render(request, 'main/my_data.html', {
+        'слушатель': слушатель,
+        'группы': группы,
+        'материалы': материалы,
+    })
+
+
+@require_role('admin')
 def export_listener_addresses_XLSX(request):
     """Экспорт адресов слушателей в Excel."""
     try:

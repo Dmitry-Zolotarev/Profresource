@@ -20,6 +20,7 @@ from docx.enum.section import WD_ORIENT
 
 from ..models import Группы, Курсы, Типы_курсов, Слушатели, Человек_группа, Статусы, Месяцы, Материалы_курсов
 from ..forms import ГруппаForm
+from ..decorators import require_role, require_methodist_or_admin
 
 
 def группы_view(request):
@@ -90,6 +91,7 @@ def курсы_view(request):
     })
 
 
+@require_methodist_or_admin
 def delete_group(request, id):
     группа = get_object_or_404(Группы, id=id)
     if Человек_группа.objects.filter(Группа=группа).exists():
@@ -100,11 +102,13 @@ def delete_group(request, id):
     return redirect('group_list')
 
 
+@require_methodist_or_admin
 def delete_group_linking(request, id):
     get_object_or_404(Человек_группа, id=id).delete()
     return redirect('group_list')
 
 
+@require_methodist_or_admin
 def delete_course(request, id):
     курс = get_object_or_404(Курсы, id=id)
     if Группы.objects.filter(Курс=курс).exists() \
@@ -116,6 +120,7 @@ def delete_course(request, id):
     return redirect('course_list')
 
 
+@require_methodist_or_admin
 def export_groups_XLSX(request):
     try:
         wb = Workbook()
@@ -150,6 +155,7 @@ def export_groups_XLSX(request):
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
 
 
+@require_methodist_or_admin
 def export_courses_XLSX(request):
     try:
         wb = Workbook()
@@ -181,6 +187,7 @@ def export_courses_XLSX(request):
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
 
 
+@require_methodist_or_admin
 def save_test_result(request):
     """Сохранение результата теста через AJAX."""
     if request.method == 'POST':
@@ -211,6 +218,7 @@ def save_test_result(request):
     return JsonResponse({"error": "Метод не разрешён"}, status=405)
 
 
+@require_methodist_or_admin
 def generate_training_record(request):
     """Генерация ведомости электронного обучения."""
     try:

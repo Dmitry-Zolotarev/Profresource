@@ -19,6 +19,7 @@ from ..models import (
     Группы, Курсы, Человек_группа, Страны, Приказы, Протоколы,
     Организации, Человек_организация, Материалы_курсов
 )
+from ..decorators import require_role, require_methodist_or_admin
 
 
 def today_date():
@@ -135,6 +136,7 @@ def _generate_order_doc(группа, param):
     return buf
 
 
+@require_methodist_or_admin
 def order(request):
     """Генерация приказа о зачислении/отчислении."""
     try:
@@ -439,6 +441,7 @@ def generate_vedomost_doc(организация):
     return doc
 
 
+@require_role('admin')
 def generate_certificates_zip(request):
     """Генерация ZIP архива с документами по удостоверениям."""
     if request.method == "POST":

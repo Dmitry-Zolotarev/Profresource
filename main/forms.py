@@ -104,12 +104,11 @@ class СлушательForm(forms.ModelForm):
         model = Слушатели
         fields = [
             'Фамилия', 'Имя', 'Отчество', 'Дата_рождения', 'Пол',
-            'Серия_паспорта', 'Номер_паспорта', 'Гражданство',
+            'Серия_паспорта', 'Номер_паспорта',
             'Номер_СНИЛС', 'ИНН', 'Телефон', 'Email'
         ]
         widgets = {
             'Пол': forms.Select(attrs={'class': 'form-control'}),
-            'Гражданство': forms.Select(attrs={'class': 'form-control'}),
         }
     
     def clean_Номер_СНИЛС(self):
@@ -125,21 +124,17 @@ class СлушательForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         
-        # Проверка паспорта только для граждан РФ
-        гражданство = cleaned_data.get('Гражданство')
         серия = cleaned_data.get('Серия_паспорта')
         номер = cleaned_data.get('Номер_паспорта')
         
-        if гражданство and (серия or номер):
-            # Предположим, что РФ имеет id=1 (нужно настроить под вашу БД)
-            if гражданство.id == 1:
-                if not серия or not номер:
-                    raise forms.ValidationError("Для граждан РФ обязательны серия и номер паспорта")
-                import re
-                if not re.fullmatch(r'\d{4}', серия):
-                    raise forms.ValidationError("Серия паспорта РФ должна состоять из 4 цифр")
-                if not re.fullmatch(r'\d{6}', номер):
-                    raise forms.ValidationError("Номер паспорта РФ должен состоять из 6 цифр")
+        if серия or номер:
+            if not серия or not номер:
+                raise forms.ValidationError("Обязательно указать и серию, и номер паспорта")
+            import re
+            if not re.fullmatch(r'\d{4}', серия):
+                raise forms.ValidationError("Серия паспорта должна состоять из 4 цифр")
+            if not re.fullmatch(r'\d{6}', номер):
+                raise forms.ValidationError("Номер паспорта должен состоять из 6 цифр")
         
         # Проверка ИНН
         инн = cleaned_data.get('ИНН')

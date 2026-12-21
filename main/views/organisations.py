@@ -17,6 +17,7 @@ from ..models import (
     Улицы, Почтовые_индексы, Адреса, Адреса_организаций, Страны
 )
 from django.db.utils import IntegrityError
+from ..decorators import require_role, require_admin
 
 
 def организации_view(request):
@@ -86,6 +87,7 @@ def организации_view(request):
     })
 
 
+@require_role('admin')
 def delete_organisation(request, id):
     org = get_object_or_404(Организации, id=id)
     if Человек_организация.objects.filter(Организация=org).exists():
@@ -96,11 +98,13 @@ def delete_organisation(request, id):
     return redirect('organisation_list')
 
 
+@require_role('admin')
 def delete_org_linking(request, id):
     get_object_or_404(Человек_организация, id=id).delete()
     return redirect('organisation_list')
 
 
+@require_role('admin')
 def export_organisations_XLSX(request):
     try:
         wb = Workbook()
@@ -140,6 +144,7 @@ def export_organisations_XLSX(request):
         return JsonResponse({"error": f"Ошибка: {str(e)}"}, status=500)
 
 
+@require_role('admin')
 def адреса_организаций_view(request):
     if request.method == "POST":
         try:
@@ -190,11 +195,13 @@ def адреса_организаций_view(request):
     })
 
 
+@require_role('admin')
 def delete_organisation_address(request, id):
     get_object_or_404(Адреса_организаций, id=id).delete()
     return redirect('organisation_addresses')
 
 
+@require_role('admin')
 def export_organisation_addresses_XLSX(request):
     """Экспорт адресов организаций в Excel."""
     try:

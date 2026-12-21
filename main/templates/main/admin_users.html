@@ -1,0 +1,107 @@
+{% extends 'main/MainMenu.html' %}
+{% load static %}
+
+{% block title %}Управление аккаунтами{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Форма создания пользователя -->
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Создать пользователя</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'create_user' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username *</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль *</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email">
+                    </div>
+                    <div class="mb-3">
+                        <label for="first_name" class="form-label">Имя</label>
+                        <input type="text" class="form-control" id="first_name" name="first_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="last_name" class="form-label">Фамилия</label>
+                        <input type="text" class="form-control" id="last_name" name="last_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Роль</label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="methodist">Методист</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-person-plus-fill"></i> Создать
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список пользователей -->
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Пользователи</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Имя</th>
+                                <th>Роль</th>
+                                <th style="width: 100px;">Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.get_full_name|default:"—" }}</td>
+                                <td>
+                                    {% if user.profile %}
+                                        {% if user.profile.role == 'admin' %}
+                                            <span class="badge bg-danger">Администратор</span>
+                                        {% elif user.profile.role == 'methodist' %}
+                                            <span class="badge bg-warning">Методист</span>
+                                        {% else %}
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">Нет профиля</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user != request.user %}
+                                    <form method="post" action="{% url 'delete_user' user.id %}" style="display: inline;" onsubmit="return confirm('Удалить пользователя {{ user.username }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Удалить">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">Вы</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

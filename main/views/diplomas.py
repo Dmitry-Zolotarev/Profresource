@@ -12,6 +12,7 @@ from io import BytesIO
 import json
 
 from ..models import Слушатели, Дипломы_слушателей
+from ..decorators import require_role, require_admin
 
 
 def дипломы_слушателей_view(request):
@@ -72,6 +73,7 @@ def дипломы_слушателей_view(request):
     })
 
 
+@require_role('admin')
 def delete_diploma(request, id):
     """Удаление записи о дипломе."""
     obj = get_object_or_404(Дипломы_слушателей, id=id)
@@ -80,6 +82,7 @@ def delete_diploma(request, id):
     return redirect('diploma_list')
 
 
+@require_role('admin')
 def export_diplomas_XLSX(request):
     """Экспорт данных об образовании в Excel."""
     try:
