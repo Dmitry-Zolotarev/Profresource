@@ -8,6 +8,7 @@ urlpatterns = [
     path('login/', auth_views.login_view, name='login'),
     path('logout/', auth_views.logout_view, name='logout'),
     path('register/', auth_views.register_view, name='register'),
+    path('profile/', auth_views.edit_profile_view, name='edit_profile'),
     
     # Управление пользователями
     path('admin/users/', auth_views.admin_users_view, name='admin_users'),

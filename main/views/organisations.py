@@ -14,7 +14,7 @@ import json
 
 from ..models import (
     Организации, Слушатели, Человек_организация,
-    Улицы, Почтовые_индексы, Адреса, Адреса_организаций, Страны
+    Улицы, Почтовые_индексы, Адреса, Адреса_организаций
 )
 from django.db.utils import IntegrityError
 from ..decorators import require_role, require_admin
@@ -178,18 +178,15 @@ def адреса_организаций_view(request):
     
     адреса = Адреса_организаций.objects.select_related(
         'Организация', 'Адрес__улица__Название',
-        'Адрес__улица__Населенный_пункт__Район__Регион__Страна',
+        'Адрес__улица__Населенный_пункт__Район__Регион',
         'Адрес__Почтовый_индекс'
     )
-    russia = Страны.objects.get(Краткое_название='Россия')
     организации_list = Организации.objects.all()
     организации_json = json.dumps(
         [{'id': о.id, 'Название': о.Название, 'ИНН': о.ИНН or '-'} for о in организации_list],
         ensure_ascii=False
     )
     return render(request, 'main/OrganisationAddresses.html', {
-        'страны': Страны.objects.all(),
-        'russia_id': russia.id,
         'адреса': адреса,
         'организации_json': организации_json
     })

@@ -54,22 +54,12 @@ class СНИЛСValidator:
         raise ValidationError('Неверная контрольная сумма СНИЛС.')
 
 
-class Страны(models.Model):
-    Название = models.CharField(max_length=100, unique=True)
-    Краткое_название = models.CharField(max_length=50, unique=True)
-    Телефонный_код = models.CharField(max_length=10)
-    
-    def __str__(self):
-        return self.Название
-
-
 class Регионы(models.Model):
     Название = models.CharField(max_length=100)
-    Страна = models.ForeignKey(Страны, on_delete=models.CASCADE, null=False)
     Код_КЛАДР = models.CharField(max_length=50, default='')  # Код из КЛАДР
     
     def __str__(self):
-        return f"{self.Название} ({self.Страна.Краткое_название})"
+        return self.Название
 
 
 class Районы(models.Model):
@@ -127,7 +117,6 @@ class Адреса(models.Model):
         нп = улица.Населенный_пункт
         район = нп.Район if нп else None
         регион = нп.Регион if нп else (район.Регион if район else None)
-        страна = регион.Страна if регион else None
 
         индекс = Почтовые_индексы.objects.filter(Населенный_пункт=нп).first() if нп else None
         индекс_str = индекс.Индекс if индекс else "—"
@@ -136,9 +125,8 @@ class Адреса(models.Model):
         if len(район_str) > 1:
             район_str += ", "
         регион_str = регион.Название + ', ' if регион and регион.Название != нп.Название else "" if нп else ""
-        страна_str = страна.Краткое_название if страна else ""
 
-        return f"{индекс_str}, {страна_str}, {регион_str}{район_str}{нп.Название if нп else 'Н/Д'}, {улица.Название.Название} {self.Номер_дома}{self.Корпус + 'к' if self.Корпус else ''}{self.Квартира + 'кв' if self.Квартира else ''}"
+        return f"{индекс_str}, {регион_str}{район_str}{нп.Название if нп else 'Н/Д'}, {улица.Название.Название} {self.Номер_дома}{self.Корпус + 'к' if self.Корпус else ''}{self.Квартира + 'кв' if self.Квартира else ''}"
     
     def __str__(self):
         return self.full_address()
@@ -201,7 +189,6 @@ class Слушатели(models.Model):
     Пол = models.ForeignKey(Пол, on_delete=models.SET_NULL, null=True)
     Серия_паспорта = models.CharField(max_length=10, blank=True, null=True)
     Номер_паспорта = models.CharField(max_length=20, blank=True, null=True)
-    Гражданство = models.ForeignKey(Страны, on_delete=models.SET_NULL, null=True, related_name='гражданство')
     Номер_СНИЛС = models.CharField(max_length=14, blank=True, null=True, unique=True, help_text="Формат: XXX-XXX-XXX XX")
     ИНН = models.CharField(max_length=12, blank=True, null=True)
     Телефон = models.CharField(max_length=10, blank=True, null=True)
@@ -377,17 +364,16 @@ ROLE_CHOICES = [
 ]
 
 STATUS_CHOICES = [
-    ('pending', 'Ожидает подтверждения'),
     ('approved', 'Подтверждён'),
-    ('rejected', 'Отклонён'),
 ]
 
 
 class Профиль_пользователя(models.Model):
     user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='profile')
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='listener')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='methodist')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='approved')
     group = models.ForeignKey('Группы', on_delete=models.SET_NULL, null=True, blank=True, related_name='listeners')
+    Отчество = models.CharField(max_length=100, blank=True, default='')
     
     class Meta:
         verbose_name = 'Профиль пользователя'
@@ -403,9 +389,3 @@ class Профиль_пользователя(models.Model):
     @property
     def is_methodist(self):
         return self.role == 'methodist'
-    
-
-    
-    @property
-    def is_approved(self):
-        return self.status == 'approved'

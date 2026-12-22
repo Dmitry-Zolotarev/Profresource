@@ -43,11 +43,6 @@ def login_view(request):
         
         user = custom_authenticate(username, password)
         if user is not None:
-            profile = getattr(user, 'profile', None)
-            if profile and not profile.is_approved:
-                messages.warning(request, 'Ваш аккаунт ожидает подтверждения.')
-                return redirect('login')
-            
             login(request, user)
             messages.success(request, f'Добро пожаловать, {user.get_full_name() or username}!')
             return redirect('student_list')
@@ -127,6 +122,7 @@ def create_user_view(request):
         email = request.POST.get('email', '')
         first_name = request.POST.get('first_name', '')
         last_name = request.POST.get('last_name', '')
+        otchestvo = request.POST.get('otchestvo', '')
         role = request.POST.get('role')
         
         if not username or not password:
@@ -149,6 +145,7 @@ def create_user_view(request):
             user=user,
             role=role,
             status='approved',
+            Отчество=otchestvo,
         )
         
         messages.success(request, f'Пользователь {username} создан.')
@@ -177,3 +174,58 @@ def delete_user_view(request, id):
         return redirect('admin_users')
     
     return redirect('admin_users')
+
+
+def edit_profile_view(request):
+    """Редактирование профиля и смена пароля."""
+    if not request.user.is_authenticated:
+        return redirect('login')
+    
+    if request.method == 'POST':
+        # Обновление личных данных
+        first_name = request.POST.get('first_name', '')
+        last_name = request.POST.get('last_name', '')
+        otchestvo = request.POST.get('otchestvo', '')
+        email = request.POST.get('email', '')
+        
+        request.user.first_name = first_name
+        request.user.last_name = last_name
+        request.user.email = email
+        
+        # Сохраняем отчество в профиле
+        profile = getattr(request.user, 'profile', None)
+        if not profile:
+            profile = Профиль_пользователя.objects.create(user=request.user, role='methodist', status='approved')
+        profile.Отчество = otchestvo
+        profile.save()
+        
+        # Смена пароля
+        old_password = request.POST.get('old_password', '')
+        new_password = request.POST.get('new_password', '')
+        new_password_confirm = request.POST.get('new_password_confirm', '')
+        
+        if new_password or new_password_confirm or old_password:
+            if not old_password:
+                messages.error(request, 'Для смены пароля введите текущий пароль.')
+                return render(request, 'main/edit_profile.html')
+            
+            if not check_password(old_password, request.user.password):
+                messages.error(request, 'Неверный текущий пароль.')
+                return render(request, 'main/edit_profile.html')
+            
+            if new_password != new_password_confirm:
+                messages.error(request, 'Новые пароли не совпадают.')
+                return render(request, 'main/edit_profile.html')
+            
+            if len(new_password) < 6:
+                messages.error(request, 'Пароль должен содержать минимум 6 символов.')
+                return render(request, 'main/edit_profile.html')
+            
+            request.user.set_password(new_password)
+            messages.success(request, 'Пароль успешно изменён!')
+        
+        request.user.save()
+        messages.success(request, 'Профиль успешно обновлён!')
+        return redirect('edit_profile')
+    
+    return render(request, 'main/edit_profile.html')

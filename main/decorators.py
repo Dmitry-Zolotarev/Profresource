@@ -22,7 +22,7 @@ def require_role(*roles):
             profile = getattr(request.user, 'profile', None)
             if not profile or profile.role not in roles:
                 messages.error(request, 'У вас нет доступа к этой странице.')
-                return redirect('my_data') if profile else redirect('student_list')
+                return redirect('edit_profile') if profile else redirect('student_list')
             
             return view_func(request, *args, **kwargs)
         return wrapper

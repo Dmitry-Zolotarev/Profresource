@@ -16,7 +16,7 @@ from docx.enum.section import WD_ORIENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 from ..models import (
-    Группы, Курсы, Человек_группа, Страны, Приказы, Протоколы,
+    Группы, Курсы, Человек_группа, Приказы, Протоколы,
     Организации, Человек_организация, Материалы_курсов
 )
 from ..decorators import require_role, require_methodist_or_admin

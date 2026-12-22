@@ -1,16 +1,22 @@
 body {
     background-color: #e9e9ff;
+    margin: 0;
+    min-height: 100vh;
 }
+
 a {
     font-size: 0.85rem;
 }
+
 .table {
     margin-bottom: 0;
     font-size: 0.8rem;
 }
+
 .container-fluid {
-    font-size: 0.9rem;
+    font-size: 0.8rem;
 }
+
 .table thead th {
     background-color: #f8f9fa;
     font-weight: 600;
@@ -49,18 +55,20 @@ a {
     font-weight: 600;
     background-color: rgb(13 110 253);
 }
+
 .card-footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
 }
+
 .mb-0 {
     color: white;
 }
+
 .btn {
     font-weight: 500;
 }
-
 
 #Filter {
     max-width: 400px;
@@ -110,30 +118,6 @@ a {
 .badge-status {
     font-size: 0.85rem;
     padding: 0.35em 0.65em;
-}
-
-@media (max-width: 768px) {
-    .dual-column-layout {
-        flex-direction: column;
-    }
-    
-    .dual-column-layout .col-table,
-    .dual-column-layout .col-form {
-        flex: 0 0 100%;
-        max-width: 100%;
-    }
-    
-    .doc-panel {
-        flex-direction: column;
-    }
-    
-    .doc-button {
-        width: 100%;
-    }
-    
-    .account-form {
-        padding: 1rem;
-    }
 }
 
 /* Пустые таблицы */
@@ -202,4 +186,54 @@ input[list]::placeholder {
 
 .dropdown-item:hover {
     background-color: #f8f9fa;
+}
+
+/* Профиль */
+.profile-flex {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    max-width: 1000px;
+    margin: 0 auto;
+    gap: 1rem;
+}
+
+.profile-card {
+    width: 400px;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .dual-column-layout {
+        flex-direction: column;
+    }
+
+    .dual-column-layout .col-table,
+    .dual-column-layout .col-form {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .doc-panel {
+        flex-direction: column;
+    }
+
+    .doc-button {
+        width: 100%;
+    }
+
+    .account-form {
+        padding: 1rem;
+    }
+
+    .profile-flex {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .profile-card {
+        width: 100%;
+        max-width: 400px;
+    }
 }

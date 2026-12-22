@@ -12,9 +12,8 @@ from ..models import (
 
 
 def get_regions(request):
-    """Получение регионов по стране."""
-    страна_id = request.GET.get('Страна')
-    регионы = Регионы.objects.filter(Страна_id=страна_id).order_by('Название')
+    """Получение всех регионов."""
+    регионы = Регионы.objects.all().order_by('Название')
     return JsonResponse(list(регионы.values('id', 'Название')), safe=False)
 
 

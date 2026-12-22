@@ -41,9 +41,6 @@ db.sqlite3-journal
 *~
 .DS_Store
 
-# KLADR sources (DBF files)
-KLADR_sources/
-
 # Test files
 test_*.py
 *.log

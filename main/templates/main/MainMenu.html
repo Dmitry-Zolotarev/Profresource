@@ -32,7 +32,7 @@
         {% if messages %}
         document.addEventListener('DOMContentLoaded', function() {
             {% for message in messages %}
-                showToast('{{ message|escapejs }}', '{{ message.tags }}', 3000);
+                showToast('{{ message|escapejs }}', '{{ message.tags }}', 2000);
             {% endfor %}
         });
         {% endif %}
@@ -88,20 +88,19 @@
                             <i class="bi bi-geo"></i> Адреса организаций
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}" href="{% url 'admin_users' %}">
+                            <i class="bi bi-gear"></i> Управление аккаунтами
+                        </a>
+                    </li>
                     {% endif %}
                 </ul>
                 <ul class="navbar-nav ms-auto">
                     {% if user.is_authenticated %}
                     <li class="nav-item">
-                        {% if is_admin %}
-                        <a class="nav-link text-light cursor-pointer" href="{% url 'admin_users' %}">
+                        <a class="nav-link text-light cursor-pointer" href="{% url 'edit_profile' %}">
                             <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
                         </a>
-                        {% else %}
-                        <span class="nav-link text-light">
-                            <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
-                        </span>
-                        {% endif %}
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'logout' %}">
