@@ -3,10 +3,11 @@ Views для аутентификации и управления пользов
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import IntegrityError
 
 from ..models import Профиль_пользователя, Слушатели, Группы
@@ -44,7 +45,6 @@ def login_view(request):
         user = custom_authenticate(username, password)
         if user is not None:
             login(request, user)
-            messages.success(request, f'Добро пожаловать, {user.get_full_name() or username}!')
             return redirect('student_list')
         else:
             messages.error(request, 'Неверное имя пользователя или пароль.')
@@ -55,7 +55,6 @@ def login_view(request):
 def logout_view(request):
     """Выход из системы."""
     logout(request)
-    messages.info(request, 'Вы вышли из системы.')
     return redirect('login')
 
 
@@ -108,7 +107,13 @@ def admin_users_view(request):
         return redirect('login')
     
     users = User.objects.all().select_related('profile')
-    return render(request, 'main/admin_users.html', {'users': users})
+    
+    # Пагинация - 20 пользователей на странице
+    paginator = Paginator(users, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'main/admin_users.html', {'page_obj': page_obj})
 
 
 def create_user_view(request):
@@ -148,7 +153,6 @@ def create_user_view(request):
             Отчество=otchestvo,
         )
         
-        messages.success(request, f'Пользователь {username} создан.')
         return redirect('admin_users')
     
     return redirect('admin_users')
@@ -170,7 +174,6 @@ def delete_user_view(request, id):
         username = user.username
         user.delete()
         
-        messages.success(request, f'Пользователь {username} удалён.')
         return redirect('admin_users')
     
     return redirect('admin_users')
@@ -182,50 +185,46 @@ def edit_profile_view(request):
         return redirect('login')
     
     if request.method == 'POST':
+        # Получаем свежую копию пользователя из БД
+        user = User.objects.get(id=request.user.id)
+        
         # Обновление личных данных
         first_name = request.POST.get('first_name', '')
         last_name = request.POST.get('last_name', '')
         otchestvo = request.POST.get('otchestvo', '')
         email = request.POST.get('email', '')
         
-        request.user.first_name = first_name
-        request.user.last_name = last_name
-        request.user.email = email
+        user.first_name = first_name
+        user.last_name = last_name
+        user.email = email
+        user.save()
         
         # Сохраняем отчество в профиле
-        profile = getattr(request.user, 'profile', None)
-        if not profile:
-            profile = Профиль_пользователя.objects.create(user=request.user, role='methodist', status='approved')
+        try:
+            profile = user.profile
+        except Профиль_пользователя.DoesNotExist:
+            profile = Профиль_пользователя.objects.create(user=user, role='methodist', status='approved')
         profile.Отчество = otchestvo
         profile.save()
         
         # Смена пароля
         old_password = request.POST.get('old_password', '')
         new_password = request.POST.get('new_password', '')
-        new_password_confirm = request.POST.get('new_password_confirm', '')
         
-        if new_password or new_password_confirm or old_password:
+        if new_password or old_password:
             if not old_password:
                 messages.error(request, 'Для смены пароля введите текущий пароль.')
-                return render(request, 'main/edit_profile.html')
-            
-            if not check_password(old_password, request.user.password):
-                messages.error(request, 'Неверный текущий пароль.')
-                return render(request, 'main/edit_profile.html')
-            
-            if new_password != new_password_confirm:
-                messages.error(request, 'Новые пароли не совпадают.')
-                return render(request, 'main/edit_profile.html')
-            
-            if len(new_password) < 6:
+            elif not check_password(old_password, user.password):
+                messages.error(request, 'Введён неверный пароль.')
+            elif len(new_password) < 6:
                 messages.error(request, 'Пароль должен содержать минимум 6 символов.')
-                return render(request, 'main/edit_profile.html')
-            
-            request.user.set_password(new_password)
-            messages.success(request, 'Пароль успешно изменён!')
-        
-        request.user.save()
-        messages.success(request, 'Профиль успешно обновлён!')
+            else:
+                user.set_password(new_password)
+                user.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, 'Пароль успешно изменён!')
+        else:
+            messages.success(request, 'Профиль успешно обновлён!')
         return redirect('edit_profile')
     
     return render(request, 'main/edit_profile.html')

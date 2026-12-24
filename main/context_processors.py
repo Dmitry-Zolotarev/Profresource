@@ -2,11 +2,16 @@
 Context processor для добавления информации о роли пользователя в шаблоны.
 """
 
+from main.models import Профиль_пользователя
+
 
 def role_context(request):
     """Добавляет информацию о роли пользователя в контекст каждого шаблона."""
     if request.user.is_authenticated:
-        profile = getattr(request.user, 'profile', None)
+        try:
+            profile = request.user.profile
+        except Профиль_пользователя.DoesNotExist:
+            profile = None
         return {
             'user_role': profile.role if profile else None,
             'is_admin': profile.is_admin if profile else False,
