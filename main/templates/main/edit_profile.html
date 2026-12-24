@@ -28,7 +28,7 @@
                     <label for="username" class="form-label">Логин</label>
                     <input type="text" class="form-control" id="username" value="{{ user.username }}" disabled>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">
+                <button type="submit" class="btn btn-primary w-100" name="action" value="save_profile">
                     <i class="bi bi-save"></i> Сохранить
                 </button>
             </form>
@@ -50,7 +50,7 @@
                     <label for="new_password" class="form-label">Новый пароль</label>
                     <input type="password" class="form-control" id="new_password" name="new_password">
                 </div>
-                <button type="submit" class="btn btn-success w-100">
+                <button type="submit" class="btn btn-success w-100" name="action" value="change_password">
                     <i class="bi bi-arrow-repeat"></i> Изменить пароль
                 </button>
             </form>

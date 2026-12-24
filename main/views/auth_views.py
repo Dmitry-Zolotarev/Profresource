@@ -173,7 +173,6 @@ def delete_user_view(request, id):
         
         username = user.username
         user.delete()
-        
         return redirect('admin_users')
     
     return redirect('admin_users')
@@ -185,33 +184,16 @@ def edit_profile_view(request):
         return redirect('login')
     
     if request.method == 'POST':
+        action = request.POST.get('action', '')
+        
         # Получаем свежую копию пользователя из БД
         user = User.objects.get(id=request.user.id)
         
-        # Обновление личных данных
-        first_name = request.POST.get('first_name', '')
-        last_name = request.POST.get('last_name', '')
-        otchestvo = request.POST.get('otchestvo', '')
-        email = request.POST.get('email', '')
-        
-        user.first_name = first_name
-        user.last_name = last_name
-        user.email = email
-        user.save()
-        
-        # Сохраняем отчество в профиле
-        try:
-            profile = user.profile
-        except Профиль_пользователя.DoesNotExist:
-            profile = Профиль_пользователя.objects.create(user=user, role='methodist', status='approved')
-        profile.Отчество = otchestvo
-        profile.save()
-        
-        # Смена пароля
-        old_password = request.POST.get('old_password', '')
-        new_password = request.POST.get('new_password', '')
-        
-        if new_password or old_password:
+        if action == 'change_password':
+            # Только смена пароля
+            old_password = request.POST.get('old_password', '')
+            new_password = request.POST.get('new_password', '')
+            
             if not old_password:
                 messages.error(request, 'Для смены пароля введите текущий пароль.')
             elif not check_password(old_password, user.password):
@@ -220,11 +202,52 @@ def edit_profile_view(request):
                 messages.error(request, 'Пароль должен содержать минимум 6 символов.')
             else:
                 user.set_password(new_password)
-                user.save()
+                user.save(update_fields=['password'])
                 update_session_auth_hash(request, user)
                 messages.success(request, 'Пароль успешно изменён!')
         else:
+            # Обновление личных данных (или профиль + пароль)
+            first_name = request.POST.get('first_name', '')
+            last_name = request.POST.get('last_name', '')
+            otchestvo = request.POST.get('otchestvo', '')
+            
+            user.first_name = first_name
+            user.last_name = last_name
+            user.save(update_fields=['first_name', 'last_name'])
+            
+            # Сохраняем отчество в профиле
+            try:
+                profile = user.profile
+            except Профиль_пользователя.DoesNotExist:
+                profile = Профиль_пользователя.objects.create(user=user, role='methodist', status='approved')
+            profile.Отчество = otchestvo
+            profile.save(update_fields=['Отчество'])
+            
+            # Если есть смена пароля вместе с профилем
+            old_password = request.POST.get('old_password', '')
+            new_password = request.POST.get('new_password', '')
+            
+            if new_password or old_password:
+                if not old_password:
+                    messages.error(request, 'Для смены пароля введите текущий пароль.')
+                elif not check_password(old_password, user.password):
+                    messages.error(request, 'Введён неверный пароль.')
+                elif len(new_password) < 6:
+                    messages.error(request, 'Пароль должен содержать минимум 6 символов.')
+                else:
+                    user.set_password(new_password)
+                    user.save(update_fields=['password'])
+                    update_session_auth_hash(request, user)
+                    messages.success(request, 'Пароль успешно изменён!')
+                return redirect('edit_profile')
+
             messages.success(request, 'Профиль успешно обновлён!')
         return redirect('edit_profile')
     
-    return render(request, 'main/edit_profile.html')
+    # Загружаем отчество из профиля пользователя
+    try:
+        user_profile = request.user.profile
+    except Профиль_пользователя.DoesNotExist:
+        user_profile = None
+    
+    return render(request, 'main/edit_profile.html', {'user_profile': user_profile})
