@@ -5,6 +5,7 @@ Views для генерации документов (приказы, удост
 import json
 import hashlib
 import zipfile
+import traceback
 from io import BytesIO
 from datetime import date
 from django.shortcuts import get_object_or_404
@@ -438,43 +439,56 @@ def generate_vedomost_doc(организация, протокол):
 
 @require_role('admin')
 def generate_certificates_zip(request):
-    """Генерация ZIP архива с документами по удостоверениям."""
+    """Генерация ZIP архива с документами по удостоверениями."""
     if request.method == "POST":
-        body = json.loads(request.body)
-        ids = body.get("ids", [])
-        if not ids:
-            return JsonResponse({"error": "Нет выбранных ID."}, status=400)
+        try:
+            body = json.loads(request.body)
+            ids = body.get("ids", [])
+            if not ids:
+                return JsonResponse({"error": "Нет выбранных ID."}, status=400)
 
-        организация = get_object_or_404(Организации, id=ids[0])
-        сотрудники = Человек_организация.objects.filter(Организация=организация)
-        if not сотрудники.exists():
-            return JsonResponse({"error": "Нет сотрудников!"}, status=400)
+            try:
+                org_id = int(ids[0])
+            except (ValueError, TypeError):
+                return JsonResponse({"error": "Неверный ID организации."}, status=400)
 
-        # Генерируем протокол
-        doc2, протокол = generate_protocol_doc(организация)
+            организация = get_object_or_404(Организации, id=org_id)
+            сотрудники = Человек_организация.objects.filter(Организация=организация).select_related('Слушатель')
+            
+            if not сотрудники.exists():
+                return JsonResponse({"error": "В организации нет сотрудников!"}, status=400)
 
-        zip_buffer = BytesIO()
-        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
-            # Протокол
-            doc_bytes2 = BytesIO()
-            doc2.save(doc_bytes2)
-            zip_file.writestr(f"Протокол №{протокол.id}.docx", doc_bytes2.getvalue())
+            # Генерируем протокол
+            doc2, протокол = generate_protocol_doc(организация)
 
-            # Удостоверения
-            doc1 = generate_certificate_doc(организация, протокол)
-            doc_bytes1 = BytesIO()
-            doc1.save(doc_bytes1)
-            zip_file.writestr("Удостоверения.docx", doc_bytes1.getvalue())
+            zip_buffer = BytesIO()
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                # Протокол
+                doc_bytes2 = BytesIO()
+                doc2.save(doc_bytes2)
+                zip_file.writestr(f"Протокол №{протокол.id}.docx", doc_bytes2.getvalue())
 
-            # Ведомость выдачи сертификатов
-            doc3 = generate_vedomost_doc(организация, протокол)
-            doc_bytes3 = BytesIO()
-            doc3.save(doc_bytes3)
-            zip_file.writestr("Ведомость выдачи сертификатов.docx", doc_bytes3.getvalue())
+                # Удостоверения
+                doc1 = generate_certificate_doc(организация, протокол)
+                doc_bytes1 = BytesIO()
+                doc1.save(doc_bytes1)
+                zip_file.writestr("Удостоверения.docx", doc_bytes1.getvalue())
 
-        zip_buffer.seek(0)
-        response = HttpResponse(zip_buffer.read(), content_type='application/zip')
-        response['Content-Disposition'] = 'attachment; filename=Документы_по_удостоверениям.zip'
-        return response
+                # Ведомость выдачи сертификатов
+                doc3 = generate_vedomost_doc(организация, протокол)
+                doc_bytes3 = BytesIO()
+                doc3.save(doc_bytes3)
+                zip_file.writestr("Ведомость выдачи сертификатов.docx", doc_bytes3.getvalue())
+
+            zip_buffer.seek(0)
+            response = HttpResponse(zip_buffer.read(), content_type='application/zip')
+            response['Content-Disposition'] = 'attachment; filename=Документы_по_удостоверениям.zip'
+            return response
+
+        except Exception as e:
+            import traceback
+            error_trace = traceback.format_exc()
+            print(f"ERROR: {error_trace}")
+            return JsonResponse({"error": error_trace}, status=500)
 
     return JsonResponse({"error": "Метод не поддерживается."}, status=405)

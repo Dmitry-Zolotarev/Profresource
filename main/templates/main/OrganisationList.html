@@ -404,8 +404,11 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
         },
         body: JSON.stringify({ ids: selectedIds })
     })
-    .then(res => {
-        if (!res.ok) throw new Error("Ошибка при создании документов");
+    .then(async res => {
+        if (!res.ok) {
+            const data = await res.json();
+            throw new Error("Ошибка: " + data.error.toLowerCase());
+        }
         return res.blob();
     })
     .then(blob => {
@@ -418,7 +421,7 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
         a.remove();
         URL.revokeObjectURL(url);
     })
-    .catch(err => showToast(err, "error", 3000));
+    .catch(err => showToast(err.message || err, "error", 5000));
 });
 </script>
 {% endblock %}
