@@ -107,14 +107,36 @@ def delete_org_linking(request, id):
 @require_role('admin')
 def export_organisations_XLSX(request):
     try:
+        # Получаем выбранные организации из AJAX-запроса
+        if request.method == 'POST':
+            try:
+                data = json.loads(request.body)
+                org_ids = data.get('ids', [])
+            except (json.JSONDecodeError, AttributeError):
+                org_ids = []
+        else:
+            org_ids = []
+
         wb = Workbook()
         ws = wb.active
         ws.append([
             "Сотрудник", "Должность", "Название организации", "ИНН организации",
             "ОГРН организации", "Телефон организации", "Email организации"
         ])
-        
-        for чел_орг in Человек_организация.objects.all():
+
+        if org_ids:
+            # Экспортируем только сотрудников выбранных организаций
+            привязки = Человек_организация.objects.filter(
+                Организация_id__in=org_ids
+            ).select_related('Слушатель', 'Организация')
+        else:
+            # Если ничего не выбрано — экспортируем всех
+            привязки = Человек_организация.objects.all().select_related(
+                'Слушатель',
+                'Организация'
+            )
+
+        for чел_орг in привязки:
             ws.append([
                 f"{чел_орг.Слушатель.Фамилия} {чел_орг.Слушатель.Имя} {чел_орг.Слушатель.Отчество or ''} (ИНН: {чел_орг.Слушатель.ИНН})",
                 чел_орг.Должность,
@@ -124,17 +146,21 @@ def export_organisations_XLSX(request):
                 чел_орг.Организация.Телефон or '',
                 чел_орг.Организация.Email or '',
             ])
-        
+
         for column_cells in ws.columns:
-            length = max(len(str(cell.value)) if cell.value else 0 for cell in column_cells)
+            length = max(
+                len(str(cell.value)) if cell.value else 0 for cell in column_cells
+            )
             column_letter = get_column_letter(column_cells[0].column)
             ws.column_dimensions[column_letter].width = length + 2
-        
+
         response = HttpResponse(
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
-        response["Content-Disposition"] = 'attachment; filename="Организации.xlsx"'
-        
+        response["Content-Disposition"] = (
+            'attachment; filename="Сотрудники_организаций.xlsx"'
+        )
+
         output = BytesIO()
         wb.save(output)
         output.seek(0)

@@ -167,6 +167,7 @@ class Организации(models.Model):
 class Курсы(models.Model):
     Тип = models.ForeignKey(Типы_курсов, on_delete=models.CASCADE)
     Название = models.CharField(max_length=255)
+    Объём_часов = models.IntegerField(blank=True, null=True, help_text="Объём курса в часах")
     
     def __str__(self):
         return f"{self.Название} ({self.Тип.Название})"

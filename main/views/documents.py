@@ -253,10 +253,10 @@ def generate_protocol_doc(организация):
     members.runs[0].font.name = 'Times New Roman'
     members.runs[0].font.size = Pt(12)
 
-    return doc
+    return doc, protocol
 
 
-def generate_certificate_doc(организация):
+def generate_certificate_doc(организация, протокол):
     """Генерация удостоверений."""
     doc = Document()
     section = doc.sections[0]
@@ -332,16 +332,13 @@ def generate_certificate_doc(организация):
 
         курс_группы = Человек_группа.objects.filter(Слушатель=привязка.Слушатель).select_related("Группа__Курс")
         курсы_уникальные = set()
-        for i, запись in enumerate(курс_группы):
-            запись.Статус_id = 2
+        номер = 0
+        for запись in курс_группы:
             if запись.Группа.Курс.id in курсы_уникальные:
                 continue
             курсы_уникальные.add(запись.Группа.Курс.id)
-            string = f"{i + 1}. {запись.Группа.Курс.Название}, в объёме {запись.Группа.Курс.Объём_часов} часов"
-            if i < len(курс_группы) - 1:
-                string += ';'
-            else:
-                string += '.'
+            номер += 1
+            string = f"{номер}. {запись.Группа.Курс.Название}, в объёме {запись.Группа.Курс.Объём_часов} часов"
             p = right.add_paragraph(string)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             p.paragraph_format.first_line_indent = Mm(5)
@@ -356,7 +353,7 @@ def generate_certificate_doc(организация):
         run1 = protocol.add_run("Протокол №")
         run1.font.name = 'Times New Roman'
         run1.font.size = Pt(10)
-        run2 = protocol.add_run(f"{Протоколы.objects.last().id} от {today_date()}")
+        run2 = protocol.add_run(f"{протокол.id} от {today_date()}")
         run2.font.name = 'Times New Roman'
         run2.font.size = Pt(10)
         run2.bold = True
@@ -369,7 +366,7 @@ def generate_certificate_doc(организация):
     return doc
 
 
-def generate_vedomost_doc(организация):
+def generate_vedomost_doc(организация, протокол):
     """Генерация ведомости выдачи документов."""
     doc = Document()
     section = doc.sections[0]
@@ -417,13 +414,11 @@ def generate_vedomost_doc(организация):
         run.font.name = 'Times New Roman'
         run.font.size = Pt(12)
 
-    протокол = str(Протоколы.objects.last().id) if Протоколы.objects.exists() else '0'
-
     for привязка in привязки:
         row = table.add_row().cells
         values = [
             f"{привязка.Слушатель.Фамилия} {привязка.Слушатель.Имя} {привязка.Слушатель.Отчество or ''}",
-            привязка.Должность, str(привязка.id), протокол, today_date(), ''
+            привязка.Должность, str(привязка.id), str(протокол.id), today_date(), ''
         ]
         for i, text in enumerate(values):
             cell = row[i]
@@ -455,22 +450,24 @@ def generate_certificates_zip(request):
         if not сотрудники.exists():
             return JsonResponse({"error": "Нет сотрудников!"}, status=400)
 
+        # Генерируем протокол
+        doc2, протокол = generate_protocol_doc(организация)
+
         zip_buffer = BytesIO()
         with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
             # Протокол
-            doc2 = generate_protocol_doc(организация)
             doc_bytes2 = BytesIO()
             doc2.save(doc_bytes2)
-            zip_file.writestr(f"Протокол №{Протоколы.objects.last().id}.docx", doc_bytes2.getvalue())
+            zip_file.writestr(f"Протокол №{протокол.id}.docx", doc_bytes2.getvalue())
 
             # Удостоверения
-            doc1 = generate_certificate_doc(организация)
+            doc1 = generate_certificate_doc(организация, протокол)
             doc_bytes1 = BytesIO()
             doc1.save(doc_bytes1)
             zip_file.writestr("Удостоверения.docx", doc_bytes1.getvalue())
 
             # Ведомость выдачи сертификатов
-            doc3 = generate_vedomost_doc(организация)
+            doc3 = generate_vedomost_doc(организация, протокол)
             doc_bytes3 = BytesIO()
             doc3.save(doc_bytes3)
             zip_file.writestr("Ведомость выдачи сертификатов.docx", doc_bytes3.getvalue())
