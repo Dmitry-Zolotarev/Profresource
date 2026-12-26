@@ -421,7 +421,7 @@ document.getElementById("btn-all-cert")?.addEventListener("click", function(e) {
         a.remove();
         URL.revokeObjectURL(url);
     })
-    .catch(err => showToast(err.message || err, "error", 5000));
+    .catch(err => showToast(err.message || err, "error", 3000));
 });
 </script>
 {% endblock %}
