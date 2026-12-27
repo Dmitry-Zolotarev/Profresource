@@ -17,9 +17,10 @@ from ..models import (
     Улицы, Почтовые_индексы, Адреса, Адреса_организаций
 )
 from django.db.utils import IntegrityError
-from ..decorators import require_role, require_admin
+from ..decorators import require_role, require_admin, require_methodist_or_admin
 
 
+@require_methodist_or_admin
 def организации_view(request):
     """Управление организациями."""
     if request.method == 'POST':

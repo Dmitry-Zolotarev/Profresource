@@ -57,11 +57,6 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'listener_addresses' %}active{% endif %}" href="{% url 'listener_addresses' %}">
-                            <i class="bi bi-geo-alt"></i> Адреса слушателей
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'diploma_list' %}active{% endif %}" href="{% url 'diploma_list' %}">
                             <i class="bi bi-mortarboard"></i> Данные об образовании
                         </a>
@@ -76,11 +71,16 @@
                             <i class="bi bi-book"></i> Курсы
                         </a>
                     </li>
-                    {% endif %}
-                    {% if is_admin %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'organisation_list' %}active{% endif %}" href="{% url 'organisation_list' %}">
                             <i class="bi bi-briefcase"></i> Организации
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if is_admin %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'listener_addresses' %}active{% endif %}" href="{% url 'listener_addresses' %}">
+                            <i class="bi bi-geo-alt"></i> Адреса слушателей
                         </a>
                     </li>
                     <li class="nav-item">
